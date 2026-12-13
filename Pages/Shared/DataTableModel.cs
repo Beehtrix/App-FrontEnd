@@ -20,6 +20,7 @@ namespace App_FrontEnd.Pages.Shared
         public string Title { get; set; }
         public string CssClass { get; set; }
         public string Width { get; set; }
+        public bool Visible { get; set; } = true;
     }
 
     public class DataTableCell
