@@ -9,11 +9,9 @@
 }
 @await Html.PartialAsync("_PageHeader", new PageHeaderModel
 {
-    Title = "Statistics &amp; Leaderboards",
-    Subtitle = "All-time records across all rallies — wins, wooden spoons &amp; bogey times",
-    TitleLevel = "h1",
-    TitleClass = "display-5 fw-bold mb-1",
-    SubtitleClass = "text-muted mb-0"
+    Title = "Statistics & Leaderboards",
+    Subtitle = "All-time records across all rallies — wins, wooden spoons & bogey times",
+    TitleLevel = "h1"
 })
 
 @if (Model.Data == null || 
