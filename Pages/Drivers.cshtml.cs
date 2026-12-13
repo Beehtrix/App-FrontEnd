@@ -2,14 +2,16 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Configuration;
 using System.Net.Http;
 using System.Net.Http.Json;
-using System.Collections.Generic;
 using App_FrontEnd.Helpers;
+using App_FrontEnd.Models;
 
 namespace App_FrontEnd.Pages;
 
 public class DriversModel : PageModel
 {
     public List<PersonItem> People { get; set; } = new();
+    public PagerModel Pager { get; set; } = new();
+    public string SearchQuery { get; set; } = "";
     private readonly IConfiguration _configuration;
 
     public DriversModel(IConfiguration configuration)
@@ -17,28 +19,34 @@ public class DriversModel : PageModel
         _configuration = configuration;
     }
 
-    public async Task OnGetAsync(string q = null)
+    public async Task OnGetAsync(string? q = null, int page = 1, int pageSize = 20)
     {
+        SearchQuery = q ?? "";
+
+        // Validate pagination parameters
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = 1;
+        if (pageSize > 100) pageSize = 100;
+
         var baseUrl = _configuration["ApiBaseUrl"]!;
         using var client = new HttpClient();
         client.BaseAddress = new Uri(baseUrl + "/");
-        var resp = await client.GetFromJsonAsync<PeopleResp>($"people?type=driver{(q != null ? $"&q={q}" : "")}") ?? new();
+
+        // Get total count
+        var countResp = await client.GetFromJsonAsync<CountResp>($"people?type=driver&countOnly=true{(string.IsNullOrEmpty(q) ? "" : $"&q={Uri.EscapeDataString(q)}")}");
+        var totalCount = countResp?.count ?? 0;
+
+        // Get paged items
+        var resp = await client.GetFromJsonAsync<PeopleResp>($"people?type=driver&page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(q) ? "" : $"&q={Uri.EscapeDataString(q)}")}") ?? new();
         People = resp?.items ?? new();
+
+        Pager = new PagerModel
+        {
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount,
+            SearchQuery = SearchQuery,
+            PageName = "Drivers"
+        };
     }
-}
-
-public class PersonItem 
-{ 
-    public string personRowKey { get; set; } 
-    public string firstName { get; set; } 
-    public string surname { get; set; } 
-    public string nationality { get; set; } 
-    public string flagCode { get; set; } 
-    public int eventCount { get; set; }
-    public string FlagUrl => FlagHelper.GetFlagUrl(flagCode);
-}
-
-public class PeopleResp 
-{ 
-    public List<PersonItem> items { get; set; } 
 }
