@@ -1,44 +1,54 @@
 @page
 @model App_FrontEnd.Pages.CarsModel
 @using App_FrontEnd.Pages
+@using App_FrontEnd.Pages.Shared
 @{
-ViewData["Title"] = "Cars";
+    ViewData["Title"] = "Cars";
 }
-<div class="card-modern p-4 mb-4">
-<h2>Car List</h2>
-<p class="text-muted">Directory of cars that have competed.</p>
-
-<!-- Search form -->
-<form method="get" class="row g-2 mb-3 align-items-end">
-    <div class="col-auto">
-        <label for="q" class="visually-hidden">Search cars</label>
-        <input type="search" name="q" id="q" class="form-control form-control-sm" 
-               placeholder="Search car (Make / Model / VRM)..." value="@Model.SearchQuery" />
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-primary btn-sm">Search</button>
-        <a asp-page="Cars" class="btn btn-outline-secondary btn-sm">Clear</a>
-    </div>
-</form>
-
-<div class="table-responsive">
-<table class="table table-sm table-striped table-hover table-bordered rounded table-container">
-<thead class="table-dark"><tr><th>Car</th><th>Registration</th></tr></thead>
-<tbody>
-@foreach (var c in Model.Cars) {
-<tr><td>
-    @{
-        var logoUrl = App_FrontEnd.Helpers.CarLogoHelper.GetLogoUrl(c.Make);
-        if (!string.IsNullOrEmpty(logoUrl))
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel
+{
+    Title = "Cars",
+    Subtitle = "Directory of cars that have competed.",
+    TitleLevel = "h2"
+})
+@await Html.PartialAsync("_SearchForm", new SearchFormModel
+{
+    SearchQuery = Model.SearchQuery,
+    Placeholder = "Search car (Make / Model / VRM)...",
+    SearchUrl = "/Cars",
+    ClearUrl = "/Cars",
+    Id = "q",
+    Name = "q"
+})
+@await Html.PartialAsync("_DataTable", new DataTableModel
+{
+    Headers = new List<DataTableColumn>
+    {
+        new DataTableColumn { Title = "Car", CssClass = "" },
+        new DataTableColumn { Title = "Registration", CssClass = "text-center" }
+    },
+    Rows = Model.Cars.Select(c => new DataTableRow
+    {
+        Cells = new List<DataTableCell>
         {
-            <img src="@logoUrl" alt="@c.Make" class="ril-logo-car ril-img-hide-on-error" />
+            new DataTableCell
+            {
+                Content = $@"<a class=""text-decoration-none"" href=""/CarProfile?id={c.RowKey}""><strong>{c.Make} {c.Model}</strong></a>",
+                CssClass = ""
+            },
+            new DataTableCell
+            {
+                Content = $@"<span class=""reg-plate"">{c.VRM}</span>",
+                CssClass = "text-center"
+            }
         }
-    }
-    <a class="text-decoration-none" href="/CarProfile?id=@c.RowKey"><strong>@c.Make @c.Model</strong></a></td><td><span class="reg-plate">@c.VRM</span></td></tr>
-}
-</tbody></table>
-</div>
-
-<!-- Pager -->
-@await Html.PartialAsync("_Pager", Model.Pager)
-</div>
+    }).ToList(),
+    Responsive = true,
+    Sm = true,
+    Striped = true,
+    Hover = true,
+    Bordered = true,
+    DarkHeader = true,
+    Pager = Model.Pager,
+    EmptyMessage = "No cars found."
+})

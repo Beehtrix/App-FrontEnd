@@ -1,0 +1,40 @@
+@*
+  _Breadcrumb.cshtml
+  Standardized breadcrumb navigation.
+  Usage:
+    @await Html.PartialAsync("_Breadcrumb", new BreadcrumbModel
+    {
+        Items = new List<BreadcrumbItem>
+        {
+            new BreadcrumbItem { Text = "Rally Profile", Url = "/RallyProfile?id=123" },
+            new BreadcrumbItem { Text = "Results", Url = "/Leaderboard?id=123" },
+            new BreadcrumbItem { Text = "Stage Classification", IsActive = true }
+        }
+    })
+*@
+@model App_FrontEnd.Pages.Shared.BreadcrumbModel
+@{
+    var containerClass = Model.ContainerClass ?? "mb-3";
+    var ariaLabel = Model.AriaLabel ?? "breadcrumb";
+}
+
+<nav aria-label="@ariaLabel" class="@containerClass">
+    <ol class="breadcrumb bg-transparent mb-0 p-0">
+        @for (int i = 0; i < Model.Items.Count; i++)
+        {
+            var item = Model.Items[i];
+            var isLast = i == Model.Items.Count - 1;
+            var isActive = item.IsActive || (isLast && !string.IsNullOrEmpty(item.Url) == false);
+            <li class="breadcrumb-item @(isActive ? "active" : "")" @(isActive ? "aria-current=\"page\"" : "")>
+                @if (!isActive && !string.IsNullOrEmpty(item.Url))
+                {
+                    <a href="@item.Url">@item.Text</a>
+                }
+                else
+                {
+                    <span>@item.Text</span>
+                }
+            </li>
+        }
+    </ol>
+</nav>

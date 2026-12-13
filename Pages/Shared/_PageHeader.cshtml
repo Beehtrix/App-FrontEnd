@@ -1,0 +1,48 @@
+@*
+  _PageHeader.cshtml
+  Standardized page header with title, optional subtitle, and optional actions.
+  Usage:
+    @await Html.PartialAsync("_PageHeader", new PageHeaderModel
+    {
+        Title = "Cars",
+        Subtitle = "Directory of cars that have competed.",
+        Actions = new List<PageHeaderAction>
+        {
+            new PageHeaderAction { Text = "Add Car", Url = "/Cars/Add", CssClass = "btn btn-primary btn-sm" }
+        }
+    })
+*@
+@model App_FrontEnd.Pages.Shared.PageHeaderModel
+@{
+    var titleLevel = Model.TitleLevel ?? "h1";
+    var titleClass = Model.TitleClass ?? "mb-1";
+    var subtitleClass = Model.SubtitleClass ?? "text-muted mb-0";
+    var containerClass = Model.ContainerClass ?? "card p-4 mb-4";
+}
+
+<div class="@containerClass">
+    @if (!string.IsNullOrEmpty(Model.Title))
+    {
+        <@(titleLevel) class="@titleClass">@Model.Title</@(titleLevel)>
+    }
+    @if (!string.IsNullOrEmpty(Model.Subtitle))
+    {
+        <p class="@subtitleClass">@Model.Subtitle</p>
+    }
+    @if (Model.Actions?.Any() == true)
+    {
+        <div class="d-flex gap-2 flex-wrap mt-3">
+            @foreach (var action in Model.Actions)
+            {
+                if (!string.IsNullOrEmpty(action.Url))
+                {
+                    <a href="@action.Url" class="@action.CssClass">@action.Text</a>
+                }
+                else if (!string.IsNullOrEmpty(action.OnClick))
+                {
+                    <button type="button" class="@action.CssClass" onclick="@action.OnClick">@action.Text</button>
+                }
+            }
+        </div>
+    }
+</div>
