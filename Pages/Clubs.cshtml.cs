@@ -35,9 +35,9 @@ public class ClubsModel : PageModel
         var countResp = await client.GetFromJsonAsync<CountResp>($"clubs?countOnly=true{(string.IsNullOrEmpty(q) ? "" : $"&q={Uri.EscapeDataString(q)}")}");
         var totalCount = countResp?.count ?? 0;
 
-        // Get paged items
-        var clubs = await client.GetFromJsonAsync<List<ClubItem>>($"clubs?page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(q) ? "" : $"&q={Uri.EscapeDataString(q)}")}") ?? new List<ClubItem>();
-        Clubs = clubs;
+        // Get paged items - API returns {count, items}
+        var pagedResp = await client.GetFromJsonAsync<PagedResponse<ClubItem>>($"clubs?page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(q) ? "" : $"&q={Uri.EscapeDataString(q)}")}");
+        Clubs = pagedResp?.items ?? new List<ClubItem>();
 
         Pager = new PagerModel
         {

@@ -5,6 +5,12 @@ public class CountResp
     public int count { get; set; }
 }
 
+public class PagedResponse<T>
+{
+    public int count { get; set; }
+    public List<T> items { get; set; } = new();
+}
+
 public class PersonItem
 {
     public string personRowKey { get; set; }
