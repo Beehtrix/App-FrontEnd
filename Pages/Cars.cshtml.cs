@@ -5,10 +5,9 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text;
 using System.Globalization;
+using App_FrontEnd.Models;
 
 namespace App_FrontEnd.Pages;
-
-class CountResp { public int count { get; set; } }
 
 public class CarsModel : PageModel
 {
@@ -32,37 +31,43 @@ public class CarsModel : PageModel
     }
 
     public List<CarItem> Cars { get; set; } = new();
-    public int Page { get; set; } = 1;
+    public PagerModel Pager { get; set; } = new();
+    public string SearchQuery { get; set; } = "";
 
     [BindProperty(SupportsGet = true, Name = "p")]
     public int PageParam { get; set; } = 1;
 
-    public int TotalCount { get; set; } = 0;
+    [BindProperty(SupportsGet = true, Name = "q")]
+    public string? SearchQueryParam { get; set; }
 
-    public async Task OnGetAsync()
+    public async Task OnGetAsync(string? q = null, int page = 1, int pageSize = 20)
     {
-        int qPage = 1;
-        int.TryParse(Request.Query["p"], out qPage);
-        Page = (PageParam > 0 ? PageParam : (qPage > 0 ? qPage : 1));
-        if (Page < 1) Page = 1;
+        SearchQuery = q ?? SearchQueryParam ?? "";
+
+        // Validate pagination parameters
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = 1;
+        if (pageSize > 100) pageSize = 100;
 
         var baseUrl = _configuration["ApiBaseUrl"]!;
         using var client = new HttpClient();
         client.BaseAddress = new Uri(baseUrl + "/");
 
-        var url = $"cars?page={Page}&pageSize=20";
-        if (!string.IsNullOrWhiteSpace(Request.Query["q"]))
-            url += $"&q={Uri.EscapeDataString(Request.Query["q"])}";
+        // Get total count
+        var countResp = await client.GetFromJsonAsync<CountResp>($"cars?countOnly=true{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
+        var totalCount = countResp?.count ?? 0;
 
-        var countUrl = "cars?countOnly=true";
-        if (!string.IsNullOrWhiteSpace(Request.Query["q"]))
-            countUrl += $"&q={Uri.EscapeDataString(Request.Query["q"])}";
+        // Get paged items - API returns {count, items}
+        var pagedResp = await client.GetFromJsonAsync<PagedResponse<CarItem>>($"cars?page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
+        Cars = pagedResp?.items ?? new List<CarItem>();
 
-        var countRespRaw = await client.GetAsync(countUrl);
-        var countJson = await countRespRaw.Content.ReadAsStringAsync();
-        var countObj = System.Text.Json.JsonSerializer.Deserialize<CountResp>(countJson, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-        TotalCount = countObj?.count ?? 0;
-
-        Cars = await client.GetFromJsonAsync<List<CarItem>>(url) ?? new List<CarItem>();
+        Pager = new PagerModel
+        {
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount,
+            SearchQuery = SearchQuery,
+            PageName = "Cars"
+        };
     }
 }

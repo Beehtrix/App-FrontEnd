@@ -35,9 +35,9 @@ public class RescueUnitsModel : PageModel
         var countResp = await client.GetFromJsonAsync<CountResp>($"rescue?countOnly=true{(string.IsNullOrEmpty(q) ? "" : $"&q={Uri.EscapeDataString(q)}")}");
         var totalCount = countResp?.count ?? 0;
 
-        // Get paged items
-        var units = await client.GetFromJsonAsync<List<UnitItem>>($"rescue?page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(q) ? "" : $"&q={Uri.EscapeDataString(q)}")}") ?? new List<UnitItem>();
-        Units = units;
+        // Get paged items - API returns {count, items}
+        var pagedResp = await client.GetFromJsonAsync<PagedResponse<UnitItem>>($"rescue?page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(q) ? "" : $"&q={Uri.EscapeDataString(q)}")}");
+        Units = pagedResp?.items ?? new List<UnitItem>();
 
         Pager = new PagerModel
         {
