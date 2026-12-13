@@ -11,8 +11,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (!trigger || !dropdown || items.length === 0) return;
 
+        let isOpen = false;
+
         // Open/close functions
         function openDropdown() {
+            isOpen = true;
             dropdown.style.opacity = '1';
             dropdown.style.visibility = 'visible';
             dropdown.style.transform = 'translateY(0)';
@@ -22,6 +25,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         function closeDropdown() {
+            isOpen = false;
             dropdown.style.opacity = '0';
             dropdown.style.visibility = 'hidden';
             dropdown.style.transform = 'translateY(-8px)';
@@ -33,20 +37,21 @@ document.addEventListener('DOMContentLoaded', function () {
         trigger.addEventListener('click', function (e) {
             e.preventDefault();
             e.stopPropagation();
-            const isExpanded = trigger.getAttribute('aria-expanded') === 'true';
-            if (isExpanded) {
+            if (isOpen) {
                 closeDropdown();
             } else {
                 openDropdown();
             }
         });
 
-        // Keyboard on trigger
+        // Keyboard on trigger - only when trigger has focus
         trigger.addEventListener('keydown', function (e) {
+            // Only handle keys when trigger has focus
+            if (document.activeElement !== trigger) return;
+
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                const isExpanded = trigger.getAttribute('aria-expanded') === 'true';
-                if (isExpanded) {
+                if (isOpen) {
                     closeDropdown();
                 } else {
                     openDropdown();
@@ -59,9 +64,12 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
 
-        // Keyboard on dropdown items
+        // Keyboard on dropdown items - only when dropdown is open
         items.forEach(function (item, index) {
             item.addEventListener('keydown', function (e) {
+                // Only handle keys when dropdown is open
+                if (!isOpen) return;
+
                 if (e.key === 'ArrowDown') {
                     e.preventDefault();
                     const nextIndex = (index + 1) % items.length;
@@ -99,5 +107,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }, 100);
         });
+
+        // Track open state via trigger's aria-expanded (for initial load)
+        const observer = new MutationObserver(function () {
+            isOpen = trigger.getAttribute('aria-expanded') === 'true';
+        });
+        observer.observe(trigger, { attributes: true, attributeFilter: ['aria-expanded'] });
     });
 });

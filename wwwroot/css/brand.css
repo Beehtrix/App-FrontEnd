@@ -751,8 +751,8 @@ h3, .h3 { font-size: clamp(1.5rem, 1.3rem + 0.7vw, 1.75rem); }
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--ril-amber);
-  color: var(--ril-accent-text);
+  background: var(--ril-forest);
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
