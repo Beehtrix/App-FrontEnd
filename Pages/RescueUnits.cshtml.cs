@@ -9,6 +9,8 @@ namespace App_FrontEnd.Pages;
 public class RescueUnitsModel : PageModel
 {
     public List<UnitItem> Units { get; set; } = new();
+    public PagerModel Pager { get; set; } = new();
+    public string SearchQuery { get; set; } = "";
     private readonly IConfiguration _configuration;
 
     public RescueUnitsModel(IConfiguration configuration)
@@ -16,11 +18,34 @@ public class RescueUnitsModel : PageModel
         _configuration = configuration;
     }
 
-    public async Task OnGetAsync(int page = 1)
+    public async Task OnGetAsync(string? q = null, int page = 1, int pageSize = 20)
     {
+        SearchQuery = q ?? "";
+
+        // Validate pagination parameters
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = 1;
+        if (pageSize > 100) pageSize = 100;
+
         var baseUrl = _configuration["ApiBaseUrl"]!;
         using var client = new HttpClient();
         client.BaseAddress = new Uri(baseUrl + "/");
-        Units = await client.GetFromJsonAsync<List<UnitItem>>($"rescue?page={page}") ?? new List<UnitItem>();
+
+        // Get total count
+        var countResp = await client.GetFromJsonAsync<CountResp>($"rescue?countOnly=true{(string.IsNullOrEmpty(q) ? "" : $"&q={Uri.EscapeDataString(q)}")}");
+        var totalCount = countResp?.count ?? 0;
+
+        // Get paged items
+        var units = await client.GetFromJsonAsync<List<UnitItem>>($"rescue?page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(q) ? "" : $"&q={Uri.EscapeDataString(q)}")}") ?? new List<UnitItem>();
+        Units = units;
+
+        Pager = new PagerModel
+        {
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount,
+            SearchQuery = SearchQuery,
+            PageName = "RescueUnits"
+        };
     }
 }
