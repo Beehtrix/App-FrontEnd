@@ -3,25 +3,31 @@
 @using App_FrontEnd.Models
 @using App_FrontEnd.Helpers
 @using App_FrontEnd.Pages
+@using App_FrontEnd.Pages.Shared
 @{
     ViewData["Title"] = "Statistics & Leaderboards";
 }
-
-<div class="page-header mb-4">
-    <h1 class="display-5 fw-bold mb-1">Statistics &amp; Leaderboards</h1>
-    <p class="text-muted mb-0">All-time records across all rallies — wins, wooden spoons &amp; bogey times</p>
-</div>
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel
+{
+    Title = "Statistics &amp; Leaderboards",
+    Subtitle = "All-time records across all rallies — wins, wooden spoons &amp; bogey times",
+    TitleLevel = "h1",
+    TitleClass = "display-5 fw-bold mb-1",
+    SubtitleClass = "text-muted mb-0"
+})
 
 @if (Model.Data == null || 
     (Model.Data.Drivers?.OverallWins?.Count == 0 && 
      Model.Data.CoDrivers?.OverallWins?.Count == 0 && 
      Model.Data.Cars?.OverallWins?.Count == 0))
 {
-    <div class="text-center py-5">
-        <div class="icon">📊</div>
-        <h3>No statistics available yet</h3>
-        <p class="text-muted">Leaderboards will appear once rally results are imported.</p>
-    </div>
+    @await Html.PartialAsync("_EmptyState", new EmptyStateModel
+    {
+        Title = "No statistics available yet",
+        Message = "Leaderboards will appear once rally results are imported.",
+        Icon = "📊",
+        ContainerClass = "text-center py-5"
+    })
 }
 else
 {

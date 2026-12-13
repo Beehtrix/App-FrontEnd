@@ -1,0 +1,106 @@
+@*
+  _DataTable.cshtml
+  Standardized data table with responsive wrapper, consistent styling, and optional features.
+  Usage:
+    @await Html.PartialAsync("_DataTable", new DataTableModel
+    {
+        Headers = new List<DataTableColumn>
+        {
+            new DataTableColumn { Title = "Car", CssClass = "" },
+            new DataTableColumn { Title = "Registration", CssClass = "text-center" }
+        },
+        Rows = Model.Cars.Select(c => new DataTableRow
+        {
+            Cells = new List<DataTableCell>
+            {
+                new DataTableCell
+                {
+                    Content = $@"<a class=""text-decoration-none"" href=""/CarProfile?id={c.RowKey}""><strong>{c.Make} {c.Model}</strong></a>",
+                    CssClass = ""
+                },
+                new DataTableCell
+                {
+                    Content = $@"<span class=""reg-plate"">{c.VRM}</span>",
+                    CssClass = "text-center"
+                }
+            }
+        }).ToList(),
+        Responsive = true,
+        Striped = true,
+        Hover = true,
+        Bordered = true,
+        DarkHeader = true,
+        Pager = Model.Pager,
+        EmptyMessage = "No cars found."
+    })
+*@
+@using Microsoft.AspNetCore.Html
+@model App_FrontEnd.Pages.Shared.DataTableModel
+@{
+    var tableClass = "table";
+    if (Model.Sm) tableClass += " table-sm";
+    if (Model.Striped) tableClass += " table-striped";
+    if (Model.Hover) tableClass += " table-hover";
+    if (Model.Bordered) tableClass += " table-bordered";
+    if (Model.Rounded) tableClass += " rounded";
+
+    var theadClass = Model.DarkHeader ? "table-dark" : "";
+    var responsive = Model.Responsive;
+    var wrapperClass = responsive ? "table-responsive" : "";
+}
+
+<div class="@wrapperClass">
+    <table class="@tableClass">
+        @if (Model.Headers?.Any() == true)
+        {
+            <thead class="@theadClass">
+                <tr>
+                    @foreach (var header in Model.Headers)
+                    {
+                        var scope = "col";
+                        <th scope="@scope" class="@header.CssClass" @(string.IsNullOrEmpty(header.Width) ? "" : $"style=\"width: {header.Width}\"")>
+                            @header.Title
+                        </th>
+                    }
+                </tr>
+            </thead>
+        }
+        <tbody>
+            @if (Model.Rows?.Any() == true)
+            {
+                @foreach (var row in Model.Rows)
+                {
+                    var rowClass = row.CssClass ?? "";
+                    if (Model.Hover && !string.IsNullOrEmpty(rowClass))
+                    {
+                        rowClass += " hover-lift";
+                    }
+                    else if (Model.Hover)
+                    {
+                        rowClass = "hover-lift";
+                    }
+                    <tr class="@rowClass">
+                        @foreach (var cell in row.Cells)
+                        {
+                            var cellClass = cell.CssClass ?? "";
+                            var tag = cell.IsHeader ? "th" : "td";
+                            <@tag class="@cellClass">@Html.Raw(cell.Content)</@tag>
+                        }
+                    </tr>
+                }
+            }
+            else if (!string.IsNullOrEmpty(Model.EmptyMessage))
+            {
+                var colSpan = Model.Headers?.Count ?? 1;
+                <tr>
+                    <td colspan="@colSpan" class="text-center text-muted py-4">@Model.EmptyMessage</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.Pager != null)
+{
+    @await Html.PartialAsync("_Pager", Model.Pager)
+}

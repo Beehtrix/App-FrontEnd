@@ -1,0 +1,44 @@
+@*
+  _EmptyState.cshtml
+  Standardized empty state presentation.
+  Usage:
+    @await Html.PartialAsync("_EmptyState", new EmptyStateModel
+    {
+        Title = "No results found",
+        Message = "Try adjusting your search or filter criteria.",
+        Icon = "🔍",
+        ActionText = "Clear filters",
+        ActionUrl = "/Cars"
+    })
+*@
+@model App_FrontEnd.Pages.Shared.EmptyStateModel
+@{
+    var containerClass = Model.ContainerClass ?? "text-center py-5";
+    var iconClass = Model.IconClass ?? "fs-1 mb-3";
+    var titleClass = Model.TitleClass ?? "h3 mb-2";
+    var messageClass = Model.MessageClass ?? "text-muted mb-3";
+    var actionClass = Model.ActionClass ?? "btn btn-outline-primary btn-sm";
+}
+
+<div class="@containerClass">
+    @if (!string.IsNullOrEmpty(Model.Icon))
+    {
+        <div class="@iconClass">@Model.Icon</div>
+    }
+    @if (!string.IsNullOrEmpty(Model.Title))
+    {
+        <h3 class="@titleClass">@Model.Title</h3>
+    }
+    @if (!string.IsNullOrEmpty(Model.Message))
+    {
+        <p class="@messageClass">@Model.Message</p>
+    }
+    @if (!string.IsNullOrEmpty(Model.ActionText) && !string.IsNullOrEmpty(Model.ActionUrl))
+    {
+        <a href="@Model.ActionUrl" class="@actionClass">@Model.ActionText</a>
+    }
+    @if (Model.CustomContent != null)
+    {
+        @Model.CustomContent
+    }
+</div>

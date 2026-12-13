@@ -1,35 +1,33 @@
 @page
 @model App_FrontEnd.Pages.Leaderboard
+@using App_FrontEnd.Pages
+@using App_FrontEnd.Pages.Shared
 @{
     ViewData["Title"] = "Leaderboard";
     var hasClassFilter = !string.IsNullOrEmpty(Model.ClassId);
 }
-<div class="card-modern p-4 mb-4">
-    @if (!string.IsNullOrEmpty(Model.RallyName))
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel
+{
+    Title = !string.IsNullOrEmpty(Model.RallyName) ? $"{Model.EventDate.Year} {Model.RallyName}" : "Leaderboard",
+    Subtitle = $"Full Results {(hasClassFilter ? "— Class: " + Model.ClassId : "— Overall")}",
+    TitleLevel = "h2"
+})
+@await Html.PartialAsync("_Breadcrumb", new BreadcrumbModel
+{
+    Items = new List<BreadcrumbItem>
     {
-        <h2>@Model.EventDate.Year @Model.RallyName</h2>
-        <p class="text-muted">Full Results @(hasClassFilter ? "— Class: " + Model.ClassId : "— Overall")</p>
+        new BreadcrumbItem { Text = "Rally Profile", Url = $"/RallyProfile?id={Model.RallyRowKey}" },
+        new BreadcrumbItem { Text = "Results", Url = $"/Leaderboard?id={Model.RallyRowKey}" },
+        new BreadcrumbItem { Text = "Leaderboard", IsActive = true }
     }
-    else
-    {
-        <h2>Leaderboard</h2>
-        <p class="text-muted">Full Results @(hasClassFilter ? "— Class: " + Model.ClassId : "— Overall")</p>
-    }
-
-    <nav aria-label="breadcrumb" class="mb-3">
-        <ol class="breadcrumb bg-transparent mb-0 p-0">
-            <li class="breadcrumb-item"><a href="/RallyProfile?id=@Model.RallyRowKey">Rally Profile</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Results</li>
-        </ol>
-    </nav>
-
-    @* Class filter tabs *@
+})
+@if (Model.Entries.Any())
+{
     <ul class="nav nav-tabs mb-3" role="tablist">
         <li class="nav-item" role="presentation">
             <a class="nav-link @(!hasClassFilter ? "active" : "")" href="/Leaderboard?id=@Model.RallyRowKey" role="tab">Overall</a>
         </li>
-        @if (Model.Entries.Any())
-        {
+        @{
             var classes = Model.Entries.Where(e => !string.IsNullOrEmpty(e.RaceClass)).Select(e => e.RaceClass).Distinct().OrderBy(c => c);
             foreach (var cls in classes)
             {
@@ -40,80 +38,89 @@
             }
         }
     </ul>
+}
 
-    <div class="table-responsive">
-        <table class="table table-sm table-striped table-hover table-bordered rounded table-container">
-            <thead class="table-dark">
-                <tr>
-                    <th class="text-center w-col-60">Pos</th>
-                    <th class="text-center w-col-60">Class Pos</th>
-                    <th class="text-center w-col-80">Car #</th>
-                    <th>Driver</th>
-                    <th>Co-Driver</th>
-                    <th>Class</th>
-                    <th>Car</th>
-                    <th class="text-end w-col-120">Time</th>
-                    <th class="text-center w-col-100">Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var e in Model.Entries)
-                {
-                    var isFinished = string.Equals(e.Status, "Finished", StringComparison.OrdinalIgnoreCase);
-                    var isRetiredOrExcluded = string.Equals(e.Status, "Retired", StringComparison.OrdinalIgnoreCase) ||
-                                             string.Equals(e.Status, "Excluded", StringComparison.OrdinalIgnoreCase) ||
-                                             string.Equals(e.Status, "SuperRally", StringComparison.OrdinalIgnoreCase);
-                    var rowClass = isRetiredOrExcluded ? "table-warning" : "";
-                    <tr class="@rowClass hover-lift">
-                        <td class="text-center fw-bold">@Model.FormatPosition(e.OverallPosition, Model.Entries)</td>
-                                            <td class="text-center">@Model.FormatClassPosition(e.ClassPosition, e.RaceClass, Model.Entries)</td>
-                        <td class="text-center fw-bold">@e.RaceNumber</td>
-                        <td>
-                            <a class="text-decoration-none" href="/CrewDetail?rallyRowKey=@Model.RallyRowKey&entrantId=@e.EntrantId">@e.DriverName</a>
-                        </td>
-                        <td>@e.CoDriverName</td>
-                        <td class="text-center">@e.RaceClass</td>
-                        <td>
-                            @if (!string.IsNullOrEmpty(e.CarMake) || !string.IsNullOrEmpty(e.CarModel))
-                            {
-                                <strong>@e.CarMake @e.CarModel</strong>
-                            }
-                        </td>
-                        <td class="text-end">@Model.FormatTime(e.TotalTimeSeconds)</td>
-                        <td class="text-center">
-                            @if (isFinished)
-                            {
-                                <span class="badge bg-success">Finished</span>
-                            }
-                            else if (string.Equals(e.Status, "Retired", StringComparison.OrdinalIgnoreCase))
-                            {
-                                <span class="badge bg-danger">Retired</span>
-                            }
-                            else if (string.Equals(e.Status, "Running", StringComparison.OrdinalIgnoreCase))
-                            {
-                                <span class="badge bg-primary">Running</span>
-                            }
-                            else if (string.Equals(e.Status, "SuperRally", StringComparison.OrdinalIgnoreCase))
-                            {
-                                <span class="badge bg-info text-dark">SuperRally</span>
-                            }
-                            else if (string.Equals(e.Status, "Excluded", StringComparison.OrdinalIgnoreCase))
-                            {
-                                <span class="badge bg-dark">Excluded</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-secondary">@e.Status</span>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-    @if (Model.Entries.Count == 0)
+@await Html.PartialAsync("_DataTable", new DataTableModel
+{
+    Headers = new List<DataTableColumn>
     {
-        <p class="text-muted">No results found for this rally.</p>
-    }
-    <p class="text-muted small mt-2">Total entries: @Model.TotalCount</p>
-</div>
+        new DataTableColumn { Title = "Pos", CssClass = "text-center w-col-60" },
+        new DataTableColumn { Title = "Class Pos", CssClass = "text-center w-col-60" },
+        new DataTableColumn { Title = "Car #", CssClass = "text-center w-col-80" },
+        new DataTableColumn { Title = "Driver", CssClass = "" },
+        new DataTableColumn { Title = "Co-Driver", CssClass = "" },
+        new DataTableColumn { Title = "Class", CssClass = "text-center" },
+        new DataTableColumn { Title = "Car", CssClass = "" },
+        new DataTableColumn { Title = "Time", CssClass = "text-end w-col-120" },
+        new DataTableColumn { Title = "Status", CssClass = "text-center w-col-100" }
+    },
+    Rows = Model.Entries.Select(e =>
+    {
+        var isFinished = string.Equals(e.Status, "Finished", StringComparison.OrdinalIgnoreCase);
+        var isRetiredOrExcluded = string.Equals(e.Status, "Retired", StringComparison.OrdinalIgnoreCase) ||
+                                 string.Equals(e.Status, "Excluded", StringComparison.OrdinalIgnoreCase) ||
+                                 string.Equals(e.Status, "SuperRally", StringComparison.OrdinalIgnoreCase);
+        var rowClass = isRetiredOrExcluded ? "table-warning" : "";
+        
+        string statusBadge;
+        if (isFinished)
+        {
+            statusBadge = "<span class=\"badge bg-success\">Finished</span>";
+        }
+        else if (string.Equals(e.Status, "Retired", StringComparison.OrdinalIgnoreCase))
+        {
+            statusBadge = "<span class=\"badge bg-danger\">Retired</span>";
+        }
+        else if (string.Equals(e.Status, "Running", StringComparison.OrdinalIgnoreCase))
+        {
+            statusBadge = "<span class=\"badge bg-primary\">Running</span>";
+        }
+        else if (string.Equals(e.Status, "SuperRally", StringComparison.OrdinalIgnoreCase))
+        {
+            statusBadge = "<span class=\"badge bg-info text-dark\">SuperRally</span>";
+        }
+        else if (string.Equals(e.Status, "Excluded", StringComparison.OrdinalIgnoreCase))
+        {
+            statusBadge = "<span class=\"badge bg-dark\">Excluded</span>";
+        }
+        else
+        {
+            statusBadge = $"<span class=\"badge bg-secondary\">{e.Status}</span>";
+        }
+
+        return new DataTableRow
+        {
+            CssClass = rowClass,
+            Cells = new List<DataTableCell>
+            {
+                new DataTableCell { Content = $@"{Model.FormatPosition(e.OverallPosition, Model.Entries)}", CssClass = "text-center fw-bold" },
+                new DataTableCell { Content = Model.FormatClassPosition(e.ClassPosition, e.RaceClass, Model.Entries), CssClass = "text-center" },
+                new DataTableCell { Content = e.RaceNumber.ToString(), CssClass = "text-center fw-bold" },
+                new DataTableCell { Content = $@"<a class=""text-decoration-none"" href=""/CrewDetail?rallyRowKey={Model.RallyRowKey}&entrantId={e.EntrantId}"">{e.DriverName}</a>", CssClass = "" },
+                new DataTableCell { Content = e.CoDriverName, CssClass = "" },
+                new DataTableCell { Content = e.RaceClass, CssClass = "text-center" },
+                new DataTableCell { Content = !string.IsNullOrEmpty(e.CarMake) || !string.IsNullOrEmpty(e.CarModel) ? $"<strong>{e.CarMake} {e.CarModel}</strong>" : "", CssClass = "" },
+                new DataTableCell { Content = Model.FormatTime(e.TotalTimeSeconds), CssClass = "text-end" },
+                new DataTableCell { Content = statusBadge, CssClass = "text-center" }
+            }
+        };
+    }).ToList(),
+    Responsive = true,
+    Sm = true,
+    Striped = true,
+    Hover = true,
+    Bordered = true,
+    DarkHeader = true,
+    Pager = null,
+    EmptyMessage = "No results found for this rally."
+})
+@if (Model.Entries.Count == 0)
+{
+    @await Html.PartialAsync("_EmptyState", new EmptyStateModel
+    {
+        Title = "No results found",
+        Message = "No results found for this rally.",
+        Icon = "🏁"
+    })
+}
+<p class="text-muted small mt-2">Total entries: @Model.TotalCount</p>
