@@ -1,51 +1,62 @@
 @page
 @model App_FrontEnd.Pages.ClubsModel
+@using App_FrontEnd.Pages.Shared
 @{
     ViewData["Title"] = "Clubs";
 }
-<div class="card-modern p-4 mb-4">
-<h2>Club List</h2>
-<p class="text-muted">Directory of motor clubs that have held rallies.</p>
-
-<!-- Search form -->
-<form method="get" class="row g-2 mb-3 align-items-end">
-    <div class="col-auto">
-        <label for="q" class="visually-hidden">Search clubs</label>
-        <input type="search" name="q" id="q" class="form-control form-control-sm" 
-               placeholder="Search by club name..." value="@Model.SearchQuery" />
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-primary btn-sm">Search</button>
-        <a asp-page="Clubs" class="btn btn-outline-secondary btn-sm">Clear</a>
-    </div>
-</form>
-
-<div class="table-responsive">
-    <table class="table table-sm table-striped table-hover table-bordered rounded table-container">
-<thead><tr><th>Club Name</th></tr></thead>
-<tbody>
-        @foreach (var c in Model.Clubs)
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel
+{
+    Title = "Clubs",
+    Subtitle = "Directory of motor clubs that have held rallies.",
+    TitleLevel = "h2"
+})
+@await Html.PartialAsync("_SearchForm", new SearchFormModel
+{
+    SearchQuery = Model.SearchQuery,
+    Placeholder = "Search by club name...",
+    SearchUrl = "/Clubs",
+    ClearUrl = "/Clubs",
+    Id = "q",
+    Name = "q"
+})
+@{
+    var clubRows = new List<DataTableRow>();
+    foreach (var c in Model.Clubs)
+    {
+        string logoHtml;
+        if (!string.IsNullOrEmpty(c.LogoUrl))
         {
-            <tr>
-                <td>
-                    <div class="d-flex align-items-center gap-2">
-                        @if (!string.IsNullOrEmpty(c.LogoUrl))
-                        {
-                            <img loading="lazy" src="@c.LogoUrl" alt="" class="ril-logo-club-small" />
-                        }
-                        else
-                        {
-                            <span class="ril-logo-club-small ril-logo-club-small-placeholder" aria-label="no logo"></span>
-                        }
-                        <a class="text-decoration-none" href="/ClubProfile?id=@c.RowKey">@c.ClubName</a>
-                    </div>
-                </td>
-            </tr>
+            logoHtml = $@"<img loading=""lazy"" src=""{c.LogoUrl}"" alt="""" class=""ril-logo-club-small"" />";
         }
-        </tbody>
-    </table>
-</div>
-
-<!-- Pager -->
-@await Html.PartialAsync("_Pager", Model.Pager)
-</div>
+        else
+        {
+            logoHtml = $@"<span class=""ril-logo-club-small ril-logo-club-small-placeholder"" aria-label=""no logo""></span>";
+        }
+        var cell = new DataTableCell
+        {
+            Content = $@"<div class=""d-flex align-items-center gap-2"">{logoHtml}<a class=""text-decoration-none"" href=""/ClubProfile?id={c.RowKey}"">{c.ClubName}</a></div>",
+            CssClass = ""
+        };
+        var row = new DataTableRow
+        {
+            Cells = new List<DataTableCell> { cell }
+        };
+        clubRows.Add(row);
+    }
+}
+@await Html.PartialAsync("_DataTable", new DataTableModel
+{
+    Headers = new List<DataTableColumn>
+    {
+        new DataTableColumn { Title = "Club Name", CssClass = "" }
+    },
+    Rows = clubRows,
+    Responsive = true,
+    Sm = true,
+    Striped = true,
+    Hover = true,
+    Bordered = true,
+    DarkHeader = false,
+    Pager = Model.Pager,
+    EmptyMessage = "No clubs found."
+})
