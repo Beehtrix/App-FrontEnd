@@ -23,7 +23,7 @@ public class StatisticsModel : PageModel
         var baseUrl = _configuration["ApiBaseUrl"]!;
         using var client = new HttpClient();
         client.BaseAddress = new Uri(baseUrl + "/");
-        
+
         try
         {
             var data = await client.GetFromJsonAsync<StatisticsResponse>("/statistics/leaderboards");

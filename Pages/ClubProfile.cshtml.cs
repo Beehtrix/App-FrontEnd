@@ -24,12 +24,12 @@ public class ClubProfile : PageModel
         using var c = new HttpClient();
         c.BaseAddress = new Uri(baseUrl + "/");
         var data = await c.GetFromJsonAsync<ClubProfileApiResponse>($"/profiles/club?id={id}");
-        if (data != null) 
-        { 
-            ClubName = data.clubName; 
-            Website = data.website; 
-            LogoUrl = data.logoUrl; 
-            Rallies = data.rallies ?? new(); 
+        if (data != null)
+        {
+            ClubName = data.clubName;
+            Website = data.website;
+            LogoUrl = data.logoUrl;
+            Rallies = data.rallies ?? new();
         }
     }
 
