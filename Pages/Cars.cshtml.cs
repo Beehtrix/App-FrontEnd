@@ -34,13 +34,10 @@ public class CarsModel : PageModel
     public PagerModel Pager { get; set; } = new();
     public string SearchQuery { get; set; } = "";
 
-    [BindProperty(SupportsGet = true, Name = "p")]
-    public int PageParam { get; set; } = 1;
-
     [BindProperty(SupportsGet = true, Name = "q")]
     public string? SearchQueryParam { get; set; }
 
-    public async Task OnGetAsync(string? q = null, int page = 1, int pageSize = 20)
+    public async Task OnGetAsync(int page = 1, int pageSize = 20, string? q = null)
     {
         SearchQuery = q ?? SearchQueryParam ?? "";
 
