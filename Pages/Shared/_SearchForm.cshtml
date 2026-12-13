@@ -25,11 +25,8 @@
     var clearBtnText = Model.ClearBtnText ?? "Clear";
     var actionUrl = Model.SearchUrl ?? "";
     var actionAttr = string.IsNullOrEmpty(actionUrl) ? "" : $" action=\"{actionUrl}\"";
-    var formOpenTag = $"<form method=\"get\" class=\"{formClass}\"{actionAttr}>";
-    var formCloseTag = "</form>";
 }
-
-@Html.Raw(formOpenTag)
+@Html.Raw($"<form method=\"get\" class=\"{formClass}\"{actionAttr}>")
     <div class="col-auto">
         <label for="@inputId" class="visually-hidden">@labelText</label>
         <input type="search" name="@inputName" id="@inputId" class="@inputClass"
@@ -51,4 +48,4 @@
             </div>
         }
     }
-@Html.Raw(formCloseTag)
+@Html.Raw("</form>")

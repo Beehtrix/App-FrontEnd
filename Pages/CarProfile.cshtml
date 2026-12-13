@@ -4,6 +4,20 @@
 @using App_FrontEnd.Pages.Shared
 @{
     ViewData["Title"] = $"{Model.Make} {Model.Model}";
+
+    string GetStatusBadge(string status)
+    {
+        var badgeClass = status.ToLowerInvariant() switch
+        {
+            "finished" => "bg-success",
+            "retired" => "bg-danger",
+            "running" => "bg-primary",
+            "superrally" => "bg-info text-dark",
+            "excluded" => "bg-dark",
+            _ => "bg-secondary"
+        };
+        return $"<span class=\"badge {badgeClass}\">{status}</span>";
+    }
 }
 @await Html.PartialAsync("_PageHeader", new PageHeaderModel
 {
@@ -50,21 +64,14 @@
         Rows = Model.Rallies.Select(r =>
         {
             var statusBadge = !string.IsNullOrEmpty(r.Status)
-                ? $@"<span class=""badge @(r.Status.ToLowerInvariant() switch {{
-                    ""finished"" => ""bg-success"",
-                    ""retired"" => ""bg-danger"",
-                    ""running"" => ""bg-primary"",
-                    ""superrally"" => ""bg-info text-dark"",
-                    ""excluded"" => ""bg-dark"",
-                    _ => ""bg-secondary""
-                }})"">{r.Status}</span>"
+                ? GetStatusBadge(r.Status)
                 : "<span class=\"text-muted\">—</span>";
             return new DataTableRow
             {
                 Cells = new List<DataTableCell>
                 {
                     new DataTableCell { Content = r.year.ToString(), CssClass = "" },
-                    new DataTableCell { Content = $@"<a class=""text-decoration-none"" href=""/RallyProfile?id={r.rallyRowKey}"">{r.rallyName}</a>", CssClass = "" },
+                    new DataTableCell { Content = $"<a class=\"text-decoration-none\" href=\"/RallyProfile?id={r.rallyRowKey}\">{r.rallyName}</a>", CssClass = "" },
                     new DataTableCell { Content = statusBadge, CssClass = "text-center" },
                     new DataTableCell { Content = r.OverallPosition.HasValue ? r.OverallPosition.Value.ToString() : "—", CssClass = "text-center" },
                     new DataTableCell { Content = r.ClassPosition.HasValue ? r.ClassPosition.Value.ToString() : "—", CssClass = "text-center" }
