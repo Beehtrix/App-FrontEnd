@@ -354,31 +354,31 @@ h3, .h3 { font-size: clamp(1.5rem, 1.3rem + 0.7vw, 1.75rem); }
 
 /* ---- Registration plate ----
    Markup: <span class="reg-plate">BNH233X</span>
-   Rear plate (yellow): <span class="reg-plate reg-plate--rear">BNH233X</span>
+   Front plate (white): <span class="reg-plate reg-plate--front">BNH233X</span>
    Unknown reg: <span class="reg-plate reg-plate--unknown">Reg unknown</span> */
 .reg-plate {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 180px;
+  min-width: 140px;
   max-width: 100%;
   aspect-ratio: 520 / 111;
-  background: #ffffff;
+  background: #ffd400;
   color: #111111;
   border: 2px solid #111111;
   border-radius: 6px;
   font-family: "Arial Black", Helvetica, sans-serif;
   font-weight: 900;
-  font-size: clamp(1rem, 3vw, 1.8rem);
-  letter-spacing: 0.08em;
+  font-size: clamp(0.75rem, 2vw, 1rem);
+  letter-spacing: 0.06em;
   line-height: 1.1;
   text-transform: uppercase;
   white-space: nowrap;
   box-sizing: border-box;
-  padding: 0.25rem 0.75rem;
+  padding: 0.15rem 0.5rem;
 }
-.reg-plate--rear {
-  background: #ffd400;
+.reg-plate--front {
+  background: #ffffff;
 }
 .reg-plate--unknown {
   background: transparent;
