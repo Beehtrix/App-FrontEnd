@@ -6,47 +6,70 @@ using System.Net.Http.Json;
 using System.Threading.Tasks;
 using System;
 using App_FrontEnd.Helpers;
+using App_FrontEnd.Models;
 
-namespace RallyingIsLife.Pages
+namespace App_FrontEnd.Pages;
+
+public class RallyItem
 {
-    public class RallyItem
+    public int Year { get; set; }
+    public string EventName { get; set; } = "";
+    public string RowKey { get; set; } = "";
+    public double CompetitiveDistanceKm { get; set; }
+    public string DistanceUnit { get; set; } = "";
+    public string FormattedDistance => DistanceUnits.Format(CompetitiveDistanceKm, DistanceUnit);
+    public string? Country { get; set; }
+    public string? Region { get; set; }
+    public string? FlagCode { get; set; }
+}
+
+public class RalliesModel : PageModel
+{
+    public System.Collections.Generic.List<RallyItem> Rallies { get; set; } = new();
+    public PagerModel Pager { get; set; } = new();
+    public string SearchQuery { get; set; } = "";
+
+    [BindProperty(SupportsGet = true, Name = "page")]
+    public int PageParam { get; set; }
+
+    [BindProperty(SupportsGet = true, Name = "q")]
+    public string? SearchQueryParam { get; set; }
+
+    private readonly IConfiguration _configuration;
+
+    public RalliesModel(IConfiguration configuration)
     {
-        public int Year { get; set; }
-        public string EventName { get; set; } = "";
-        public string RowKey { get; set; } = "";
-        public double CompetitiveDistanceKm { get; set; }
-        public string DistanceUnit { get; set; } = "";
-        public string FormattedDistance => DistanceUnits.Format(CompetitiveDistanceKm, DistanceUnit);
-        public string? Country { get; set; }
-        public string? Region { get; set; }
-        public string? FlagCode { get; set; }
+        _configuration = configuration;
     }
 
-    public class RalliesModel : PageModel
+    public async Task OnGetAsync(string? q = null, int page = 1, int pageSize = 20)
     {
-        public System.Collections.Generic.List<RallyItem> Rallies { get; set; } = new();
-        public int Page { get; set; } = 1;
+        SearchQuery = q ?? SearchQueryParam ?? "";
 
-        [BindProperty(SupportsGet = true, Name = "page")]
-        public int PageParam { get; set; }
+        // Validate pagination parameters
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = 1;
+        if (pageSize > 100) pageSize = 100;
 
-        private readonly IConfiguration _configuration;
+        var baseUrl = _configuration["ApiBaseUrl"]!;
+        using var c = new HttpClient();
+        c.BaseAddress = new Uri(baseUrl + "/");
 
-        public RalliesModel(IConfiguration configuration)
+        // Get total count
+        var countResp = await c.GetFromJsonAsync<CountResp>($"rallies?countOnly=true{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
+        var totalCount = countResp?.count ?? 0;
+
+        // Get paged items - API returns {count, items}
+        var pagedResp = await c.GetFromJsonAsync<PagedResponse<RallyItem>>($"rallies?page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
+        Rallies = pagedResp?.items ?? new System.Collections.Generic.List<RallyItem>();
+
+        Pager = new PagerModel
         {
-            _configuration = configuration;
-        }
-
-        public async Task OnGetAsync()
-        {
-            int qPage = 1;
-            int.TryParse(Request.Query["page"], out qPage);
-            Page = (PageParam > 0 ? PageParam : (qPage > 0 ? qPage : 1));
-
-            var baseUrl = _configuration["ApiBaseUrl"]!;
-            using var c = new HttpClient();
-            c.BaseAddress = new Uri(baseUrl + "/");
-            Rallies = await c.GetFromJsonAsync<System.Collections.Generic.List<RallyItem>>($"rallies?page={Page}&size=20") ?? new();
-        }
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount,
+            SearchQuery = SearchQuery,
+            PageName = "Rallies"
+        };
     }
 }

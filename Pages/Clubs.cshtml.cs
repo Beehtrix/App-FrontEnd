@@ -9,6 +9,8 @@ namespace App_FrontEnd.Pages;
 public class ClubsModel : PageModel
 {
     public List<ClubItem> Clubs { get; set; } = new();
+    public PagerModel Pager { get; set; } = new();
+    public string SearchQuery { get; set; } = "";
     private readonly IConfiguration _configuration;
 
     public ClubsModel(IConfiguration configuration)
@@ -16,11 +18,34 @@ public class ClubsModel : PageModel
         _configuration = configuration;
     }
 
-    public async Task OnGetAsync()
+    public async Task OnGetAsync(string? q = null, int page = 1, int pageSize = 20)
     {
+        SearchQuery = q ?? "";
+
+        // Validate pagination parameters
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = 1;
+        if (pageSize > 100) pageSize = 100;
+
         var baseUrl = _configuration["ApiBaseUrl"]!;
         using var client = new HttpClient();
         client.BaseAddress = new Uri(baseUrl + "/");
-        Clubs = await client.GetFromJsonAsync<List<ClubItem>>("clubs?page=1&pageSize=20") ?? new List<ClubItem>();
+
+        // Get total count
+        var countResp = await client.GetFromJsonAsync<CountResp>($"clubs?countOnly=true{(string.IsNullOrEmpty(q) ? "" : $"&q={Uri.EscapeDataString(q)}")}");
+        var totalCount = countResp?.count ?? 0;
+
+        // Get paged items - API returns {count, items}
+        var pagedResp = await client.GetFromJsonAsync<PagedResponse<ClubItem>>($"clubs?page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(q) ? "" : $"&q={Uri.EscapeDataString(q)}")}");
+        Clubs = pagedResp?.items ?? new List<ClubItem>();
+
+        Pager = new PagerModel
+        {
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount,
+            SearchQuery = SearchQuery,
+            PageName = "Clubs"
+        };
     }
 }
