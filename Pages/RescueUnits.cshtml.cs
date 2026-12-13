@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Configuration;
 using System.Net.Http;
@@ -18,7 +19,7 @@ public class RescueUnitsModel : PageModel
         _configuration = configuration;
     }
 
-    public async Task OnGetAsync(string? q = null, int page = 1, int pageSize = 20)
+    public async Task OnGetAsync([FromQuery] string? q = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
     {
         SearchQuery = q ?? "";
 

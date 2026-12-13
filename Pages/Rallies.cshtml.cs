@@ -29,9 +29,6 @@ public class RalliesModel : PageModel
     public PagerModel Pager { get; set; } = new();
     public string SearchQuery { get; set; } = "";
 
-    [BindProperty(SupportsGet = true, Name = "page")]
-    public int PageParam { get; set; }
-
     [BindProperty(SupportsGet = true, Name = "q")]
     public string? SearchQueryParam { get; set; }
 
@@ -42,7 +39,7 @@ public class RalliesModel : PageModel
         _configuration = configuration;
     }
 
-    public async Task OnGetAsync(string? q = null, int page = 1, int pageSize = 20)
+    public async Task OnGetAsync([FromQuery] string? q = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
     {
         SearchQuery = q ?? SearchQueryParam ?? "";
 
