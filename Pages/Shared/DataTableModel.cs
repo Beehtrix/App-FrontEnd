@@ -13,6 +13,7 @@ namespace App_FrontEnd.Pages.Shared
         public bool DarkHeader { get; set; } = true;
         public App_FrontEnd.Models.PagerModel Pager { get; set; }
         public string EmptyMessage { get; set; } = "No data available.";
+        public bool Loading { get; set; } = false;
     }
 
     public class DataTableColumn

@@ -9,6 +9,16 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
     }
 
+    const statIds = ['clubs-count', 'rallies-count', 'cars-count', 'drivers-count', 'rescue-units-count', 'recovery-units-count', 'coDrivers-count'];
+
+    // Remove skeleton classes immediately on load
+    statIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.classList.remove('skeleton', 'skeleton-text');
+        }
+    });
+
     fetch(apiBase + '/stats')
         .then(r => {
             if (!r.ok) throw new Error("HTTP " + r.status);
@@ -25,5 +35,8 @@ document.addEventListener('DOMContentLoaded', function () {
         })
         .catch(err => {
             console.error("Failed to load stats:", err);
+            if (window.toast) {
+                window.toast.error("Failed to load statistics. Please try again later.");
+            }
         });
 });

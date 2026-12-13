@@ -66,7 +66,20 @@
             </thead>
         }
         <tbody>
-            @if (Model.Rows?.Any() == true)
+            @if (Model.Loading)
+            {
+                var colSpan = Model.Headers?.Count ?? 1;
+                for (var i = 0; i < 5; i++)
+                {
+                    <tr class="skeleton-table-row">
+                        @for (var c = 0; c < colSpan; c++)
+                        {
+                            <td><div class="skeleton skeleton-text"></div></td>
+                        }
+                    </tr>
+                }
+            }
+            else if (Model.Rows?.Any() == true)
             {
                 @foreach (var row in Model.Rows)
                 {
