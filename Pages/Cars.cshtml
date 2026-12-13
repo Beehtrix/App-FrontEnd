@@ -2,6 +2,7 @@
 @model App_FrontEnd.Pages.CarsModel
 @using App_FrontEnd.Pages
 @using App_FrontEnd.Pages.Shared
+@using App_FrontEnd.Helpers
 @{
     ViewData["Title"] = "Cars";
 }
@@ -27,21 +28,28 @@
         new DataTableColumn { Title = "Car", CssClass = "" },
         new DataTableColumn { Title = "Registration", CssClass = "text-center" }
     },
-    Rows = Model.Cars.Select(c => new DataTableRow
+    Rows = Model.Cars.Select(c =>
     {
-        Cells = new List<DataTableCell>
+        var logoUrl = CarLogoHelper.GetLogoUrl(c.Make);
+        var logoHtml = !string.IsNullOrEmpty(logoUrl)
+            ? $@"<img src=""{logoUrl}"" alt=""{c.Make}"" class=""ril-logo-car ril-img-hide-on-error"" /> "
+            : "";
+        return new DataTableRow
         {
-            new DataTableCell
+            Cells = new List<DataTableCell>
             {
-                Content = $@"<a class=""text-decoration-none"" href=""/CarProfile?id={c.RowKey}""><strong>{c.Make} {c.Model}</strong></a>",
-                CssClass = ""
-            },
-            new DataTableCell
-            {
-                Content = $@"<span class=""reg-plate"">{c.VRM}</span>",
-                CssClass = "text-center"
+                new DataTableCell
+                {
+                    Content = $@"<a class=""text-decoration-none"" href=""/CarProfile?id={c.RowKey}"">{logoHtml}<strong>{c.Make} {c.Model}</strong></a>",
+                    CssClass = ""
+                },
+                new DataTableCell
+                {
+                    Content = $@"<span class=""reg-plate"">{c.VRM}</span>",
+                    CssClass = "text-center"
+                }
             }
-        }
+        };
     }).ToList(),
     Responsive = true,
     Sm = true,

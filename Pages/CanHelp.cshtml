@@ -1,62 +1,65 @@
 @page
 @model App_FrontEnd.Pages.CanHelpModel
+@using App_FrontEnd.Pages.Shared
 @{
     ViewData["Title"] = "Can You Help?";
 }
-<div class="card-modern p-4 mb-4">
-    <h2>Can You Help?</h2>
-    <p class="text-muted small">Please help identify the cars used.</p>
-    
-    @if (Model.Count == 0)
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel
+{
+    Title = "Can You Help?",
+    Subtitle = "Please help identify the cars used.",
+    TitleLevel = "h2"
+})
+@if (Model.Count == 0)
+{
+    @await Html.PartialAsync("_EmptyState", new EmptyStateModel
     {
-        <p class="text-muted">No entries with blank car IDs found.</p>
-    }
-    else
+        Title = "No entries found",
+        Message = "No entries with blank car IDs found.",
+        Icon = "🔍"
+    })
+}
+else
+{
+    @await Html.PartialAsync("_DataTable", new DataTableModel
     {
-        <div class="table-responsive">
-            <table class="table table-sm table-striped table-bordered rounded table-container">
-                <thead class="table-dark">
-                    <tr>
-                        <th class="text-center w-col-60">Year</th>
-                        <th>Event</th>
-                        <th class="text-center w-col-80">Car #</th>
-                        <th>Car</th>
-                        <th>Crew</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model.Items)
-                    {
-                        <tr>
-                            <td class="text-center">@item.Year</td>
-                            <td>@item.EventName</td>
-                            <td class="text-center">@item.CarNumber</td>
-                            <td>
-                                @if (!string.IsNullOrEmpty(item.CarMake) || !string.IsNullOrEmpty(item.CarModel))
-                                {
-                                    <strong>@item.CarMake @item.CarModel</strong>
-                                }
-                                else
-                                {
-                                    <span class="text-muted">Make/Model not recorded</span>
-                                }
-                            </td>
-                            <td>
-                                @if (!string.IsNullOrEmpty(item.Driver) || !string.IsNullOrEmpty(item.CoDriver))
-                                {
-                                    @item.Driver <span class="text-muted">/</span> @item.CoDriver
-                                }
-                                else
-                                {
-                                    <span class="text-muted">No driver info</span>
-                                }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-        
-        <p class="text-muted small mt-2">Total entries with blank car IDs: @Model.Count</p>
-    }
-</div>
+        Headers = new List<DataTableColumn>
+        {
+            new DataTableColumn { Title = "Year", CssClass = "text-center w-col-60" },
+            new DataTableColumn { Title = "Event", CssClass = "" },
+            new DataTableColumn { Title = "Car #", CssClass = "text-center w-col-80" },
+            new DataTableColumn { Title = "Car", CssClass = "" },
+            new DataTableColumn { Title = "Crew", CssClass = "" }
+        },
+        Rows = Model.Items.Select(item =>
+        {
+            var carContent = !string.IsNullOrEmpty(item.CarMake) || !string.IsNullOrEmpty(item.CarModel)
+                ? $"<strong>{item.CarMake} {item.CarModel}</strong>"
+                : "<span class=\"text-muted\">Make/Model not recorded</span>";
+            var crewContent = !string.IsNullOrEmpty(item.Driver) || !string.IsNullOrEmpty(item.CoDriver)
+                ? $"{item.Driver} <span class=\"text-muted\">/</span> {item.CoDriver}"
+                : "<span class=\"text-muted\">No driver info</span>";
+
+            return new DataTableRow
+            {
+                Cells = new List<DataTableCell>
+                {
+                    new DataTableCell { Content = item.Year.ToString(), CssClass = "text-center" },
+                    new DataTableCell { Content = item.EventName, CssClass = "" },
+                    new DataTableCell { Content = item.CarNumber.ToString(), CssClass = "text-center" },
+                    new DataTableCell { Content = carContent, CssClass = "" },
+                    new DataTableCell { Content = crewContent, CssClass = "" }
+                }
+            };
+        }).ToList(),
+        Responsive = true,
+        Sm = true,
+        Striped = true,
+        Hover = true,
+        Bordered = true,
+        DarkHeader = true,
+        Pager = null,
+        EmptyMessage = "No entries with blank car IDs found."
+    })
+    <p class="text-muted small mt-2">Total entries with blank car IDs: @Model.Count</p>
+}

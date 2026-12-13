@@ -1,29 +1,47 @@
 @page
 @model App_FrontEnd.Pages.RescueUnitsModel
-@{ ViewData["Title"] = "Rescue Units"; }
-<div class="card-modern p-4 mb-4">
-<h2>Rescue Units</h2>
-<p class="text-muted">Directory of rescue units.</p>
-
-<!-- Search form -->
-<form method="get" class="row g-2 mb-3 align-items-end">
-    <div class="col-auto">
-        <label for="q" class="visually-hidden">Search rescue units</label>
-        <input type="search" name="q" id="q" class="form-control form-control-sm" 
-               placeholder="Search by name..." value="@Model.SearchQuery" />
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-primary btn-sm">Search</button>
-        <a asp-page="RescueUnits" class="btn btn-outline-secondary btn-sm">Clear</a>
-    </div>
-</form>
-
-<table class="table table-sm table-striped table-hover table-bordered rounded table-container">
-<thead><tr><th>Unit</th></tr></thead>
-<tbody>
-@foreach (var u in Model.Units) { <tr><td><a class="text-decoration-none" href="/RescueProfile?id=@u.RowKey">@(u.Name ?? u.RowKey)</a></td></tr> }
-</tbody></table>
-
-<!-- Pager -->
-@await Html.PartialAsync("_Pager", Model.Pager)
-</div>
+@using App_FrontEnd.Pages.Shared
+@{
+    ViewData["Title"] = "Rescue Units";
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel
+{
+    Title = "Rescue Units",
+    Subtitle = "Directory of rescue units.",
+    TitleLevel = "h2"
+})
+@await Html.PartialAsync("_SearchForm", new SearchFormModel
+{
+    SearchQuery = Model.SearchQuery,
+    Placeholder = "Search by name...",
+    SearchUrl = "/RescueUnits",
+    ClearUrl = "/RescueUnits",
+    Id = "q",
+    Name = "q"
+})
+@await Html.PartialAsync("_DataTable", new DataTableModel
+{
+    Headers = new List<DataTableColumn>
+    {
+        new DataTableColumn { Title = "Unit", CssClass = "" }
+    },
+    Rows = Model.Units.Select(u => new DataTableRow
+    {
+        Cells = new List<DataTableCell>
+        {
+            new DataTableCell
+            {
+                Content = $@"<a class=""text-decoration-none"" href=""/RescueProfile?id={u.RowKey}"">{u.Name ?? u.RowKey}</a>",
+                CssClass = ""
+            }
+        }
+    }).ToList(),
+    Responsive = true,
+    Sm = true,
+    Striped = true,
+    Hover = true,
+    Bordered = true,
+    DarkHeader = true,
+    Pager = Model.Pager,
+    EmptyMessage = "No rescue units found."
+})
