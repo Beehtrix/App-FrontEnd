@@ -84,7 +84,8 @@
                         {
                             var cellClass = cell.CssClass ?? "";
                             var tag = cell.IsHeader ? "th" : "td";
-                            <@tag class="@cellClass">@Html.Raw(cell.Content)</@tag>
+                            var scopeAttr = cell.IsHeader ? " scope=\"row\"" : "";
+                            <@tag class="@cellClass"@scopeAttr>@Html.Raw(cell.Content)</@tag>
                         }
                     </tr>
                 }
