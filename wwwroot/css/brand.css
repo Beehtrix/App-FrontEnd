@@ -352,23 +352,33 @@ h3, .h3 { font-size: clamp(1.5rem, 1.3rem + 0.7vw, 1.75rem); }
   max-width: 60ch;
 }
 
-/* ---- Registration plate badge ----
+/* ---- Registration plate ----
    Markup: <span class="reg-plate">BNH233X</span>
+   Rear plate (yellow): <span class="reg-plate reg-plate--rear">BNH233X</span>
    Unknown reg: <span class="reg-plate reg-plate--unknown">Reg unknown</span> */
 .reg-plate {
-  display: inline-block;
-  padding: 0.1rem 0.55rem;
-  background: var(--ril-plate);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 180px;
+  max-width: 100%;
+  aspect-ratio: 520 / 111;
+  background: #ffffff;
   color: #111111;
-  border: 1px solid rgba(0, 0, 0, 0.55);
-  border-radius: var(--bs-border-radius-sm);
-  font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
-  font-weight: 700;
-  font-size: 1.05em;
+  border: 2px solid #111111;
+  border-radius: 6px;
+  font-family: "Arial Black", Helvetica, sans-serif;
+  font-weight: 900;
+  font-size: clamp(1rem, 3vw, 1.8rem);
   letter-spacing: 0.08em;
-  line-height: 1.4;
+  line-height: 1.1;
   text-transform: uppercase;
   white-space: nowrap;
+  box-sizing: border-box;
+  padding: 0.25rem 0.75rem;
+}
+.reg-plate--rear {
+  background: #ffd400;
 }
 .reg-plate--unknown {
   background: transparent;
@@ -379,6 +389,8 @@ h3, .h3 { font-size: clamp(1.5rem, 1.3rem + 0.7vw, 1.75rem); }
   font-size: 0.9em;
   letter-spacing: 0;
   text-transform: none;
+  min-width: auto;
+  aspect-ratio: auto;
 }
 
 /* ---- Tables ---- */
