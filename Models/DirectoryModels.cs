@@ -9,6 +9,7 @@ public class PagedResponse<T>
 {
     public int count { get; set; }
     public List<T> items { get; set; } = new();
+    public string? continuationToken { get; set; }
 }
 
 public class PersonItem
@@ -24,4 +25,5 @@ public class PersonItem
 public class PeopleResp
 {
     public List<PersonItem> items { get; set; }
+    public string? continuationToken { get; set; }
 }
