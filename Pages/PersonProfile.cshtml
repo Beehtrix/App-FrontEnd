@@ -50,16 +50,7 @@
         string statusBadge;
         if (!string.IsNullOrEmpty(e.status))
         {
-            var badgeClass = e.status.ToLowerInvariant() switch
-            {
-                "finished" => "bg-success",
-                "retired" => "bg-danger",
-                "running" => "bg-primary",
-                "superrally" => "bg-info text-dark",
-                "excluded" => "bg-dark",
-                _ => "bg-secondary"
-            };
-            statusBadge = $"<span class=\"badge {badgeClass}\">{e.status}</span>";
+            statusBadge = StatusBadgeHelper.GetBadgeHtml(e.status);
         }
         else
         {

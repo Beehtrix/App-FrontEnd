@@ -1,6 +1,7 @@
 @page
 @model App_FrontEnd.Pages.CrewDetail
 @using App_FrontEnd.Pages.Shared
+@using App_FrontEnd.Helpers
 @{
     var driver = string.IsNullOrEmpty(Model.DriverName) ? "Driver" : Model.DriverName;
     var coDriver = string.IsNullOrEmpty(Model.CoDriverName) ? "Co-Driver" : Model.CoDriverName;
@@ -46,7 +47,7 @@
                     }
                 </div>
                 <div class="col-md-6 text-md-end">
-                    <p class="mb-1">Status: <span class="badge @Model.GetStatusBadgeClass(Model.Status)">@Model.Status</span></p>
+                    <p class="mb-1">Status: <span class="badge @StatusBadgeHelper.GetBadgeClass(Model.Status)">@Model.Status</span></p>
                     <p class="mb-1">Total Time: <strong>@Model.FormatTime(Model.TotalTimeSeconds)</strong></p>
                     <p class="mb-1">Stages Completed: <strong>@Model.StagesCompleted / @Model.TotalStages</strong></p>
                 </div>
@@ -89,7 +90,7 @@
                         new DataTableCell
                         {
                             Content = !string.IsNullOrEmpty(s.Status)
-                                ? $"<span class=\"badge @Model.GetStatusBadgeClass(s.Status)\">{s.Status}</span>"
+                                ? StatusBadgeHelper.GetBadgeHtml(s.Status)
                                 : "—",
                             CssClass = "text-center"
                         },
