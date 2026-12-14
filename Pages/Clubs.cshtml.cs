@@ -19,7 +19,10 @@ public class ClubsModel : PageModel
         _configuration = configuration;
     }
 
-    public async Task OnGetAsync([FromQuery] string? q = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    public async Task OnGetAsync(
+        [FromQuery] string? q = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
     {
         SearchQuery = q ?? "";
 
@@ -33,11 +36,11 @@ public class ClubsModel : PageModel
         client.BaseAddress = new Uri(baseUrl + "/");
 
         // Get total count
-        var countResp = await client.GetFromJsonAsync<CountResp>($"clubs?countOnly=true{(string.IsNullOrEmpty(q) ? "" : $"&q={Uri.EscapeDataString(q)}")}");
+        var countResp = await client.GetFromJsonAsync<CountResp>($"clubs?countOnly=true{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
         var totalCount = countResp?.count ?? 0;
 
         // Get paged items - API returns {count, items}
-        var pagedResp = await client.GetFromJsonAsync<PagedResponse<ClubItem>>($"clubs?page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(q) ? "" : $"&q={Uri.EscapeDataString(q)}")}");
+        var pagedResp = await client.GetFromJsonAsync<PagedResponse<ClubItem>>($"clubs?page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
         Clubs = pagedResp?.items ?? new List<ClubItem>();
 
         Pager = new PagerModel

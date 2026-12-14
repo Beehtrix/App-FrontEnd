@@ -19,7 +19,10 @@ public class CoDriversModel : PageModel
         _configuration = configuration;
     }
 
-    public async Task OnGetAsync([FromQuery] string? q = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    public async Task OnGetAsync(
+        [FromQuery] string? q = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
     {
         SearchQuery = q ?? "";
 
@@ -33,11 +36,11 @@ public class CoDriversModel : PageModel
         client.BaseAddress = new Uri(baseUrl + "/");
 
         // Get total count
-        var countResp = await client.GetFromJsonAsync<CountResp>($"people?type=co-driver&countOnly=true{(string.IsNullOrEmpty(q) ? "" : $"&q={Uri.EscapeDataString(q)}")}");
+        var countResp = await client.GetFromJsonAsync<CountResp>($"people?type=co-driver&countOnly=true{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
         var totalCount = countResp?.count ?? 0;
 
         // Get paged items
-        var resp = await client.GetFromJsonAsync<PeopleResp>($"people?type=co-driver&page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(q) ? "" : $"&q={Uri.EscapeDataString(q)}")}") ?? new();
+        var resp = await client.GetFromJsonAsync<PeopleResp>($"people?type=co-driver&page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}") ?? new();
         People = resp?.items ?? new();
 
         Pager = new PagerModel

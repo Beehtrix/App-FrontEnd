@@ -39,7 +39,10 @@ public class RalliesModel : PageModel
         _configuration = configuration;
     }
 
-    public async Task OnGetAsync([FromQuery] string? q = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    public async Task OnGetAsync(
+        [FromQuery] string? q = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
     {
         SearchQuery = q ?? SearchQueryParam ?? "";
 

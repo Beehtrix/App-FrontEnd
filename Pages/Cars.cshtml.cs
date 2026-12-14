@@ -37,7 +37,10 @@ public class CarsModel : PageModel
     [BindProperty(SupportsGet = true, Name = "q")]
     public string? SearchQueryParam { get; set; }
 
-    public async Task OnGetAsync([FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? q = null)
+    public async Task OnGetAsync(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? q = null)
     {
         SearchQuery = q ?? SearchQueryParam ?? "";
 
