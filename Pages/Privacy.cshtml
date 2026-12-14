@@ -1,8 +1,15 @@
 ﻿@page
 @model PrivacyModel
+@using App_FrontEnd.Pages.Shared
 @{
     ViewData["Title"] = "Privacy Policy";
 }
-<h1>@ViewData["Title"]</h1>
-
-<p>Use this page to detail your site's privacy policy.</p>
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel
+{
+    Title = "Privacy Policy",
+    Subtitle = "How we handle your data",
+    TitleLevel = "h2"
+})
+<div class="card-modern p-4">
+    <p>Use this page to detail your site's privacy policy.</p>
+</div>

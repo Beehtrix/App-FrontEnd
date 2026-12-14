@@ -1,37 +1,66 @@
 @page
 @model App_FrontEnd.Pages.CoDriversModel
 @using App_FrontEnd.Helpers
+@using App_FrontEnd.Pages.Shared
 @{
     ViewData["Title"] = "Co-Drivers";
 }
-<div class="card-modern p-4 mb-4">
-<h2>Co-Drivers</h2>
-<p class="text-muted">Directory of co-drivers.</p>
-
-<!-- Search form -->
-<form method="get" class="row g-2 mb-3 align-items-end">
-    <div class="col-auto">
-        <label for="q" class="visually-hidden">Search co-drivers</label>
-        <input type="search" name="q" id="q" class="form-control form-control-sm" 
-               placeholder="Search by name, country..." value="@Model.SearchQuery" />
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-primary btn-sm">Search</button>
-        <a asp-page="CoDrivers" class="btn btn-outline-secondary btn-sm">Clear</a>
-    </div>
-</form>
-
-<div class="table-responsive">
-<table class="table table-sm table-striped table-hover table-bordered rounded table-container">
-<thead><tr><th>Name</th><th>Nationality</th><th>Events</th></tr></thead>
-<tbody>
-@foreach (var p in Model.People.OrderBy(x => x.surname))
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel
 {
-    <tr><td><a class="text-decoration-none" href="/PersonProfile?id=@p.personRowKey">@p.firstName @p.surname</a></td><td>@if (!string.IsNullOrEmpty(p.flagCode)) { <img src="@FlagHelper.GetFlagUrl(p.flagCode)" alt="Flag" class="ril-flag" /> }</td><td class="text-center">@p.eventCount</td></tr>
-}
-</tbody></table>
-</div>
-
-<!-- Pager -->
-@await Html.PartialAsync("_Pager", Model.Pager)
-</div>
+    Title = "Co-Drivers",
+    Subtitle = "Directory of co-drivers.",
+    TitleLevel = "h2"
+})
+@await Html.PartialAsync("_SearchForm", new SearchFormModel
+{
+    SearchQuery = Model.SearchQuery,
+    Placeholder = "Search by name, country...",
+    SearchUrl = "/CoDrivers",
+    ClearUrl = "/CoDrivers",
+    Id = "q",
+    Name = "q"
+})
+@await Html.PartialAsync("_DataTable", new DataTableModel
+{
+    Headers = new List<DataTableColumn>
+    {
+        new DataTableColumn { Title = "Name", CssClass = "" },
+        new DataTableColumn { Title = "Nationality", CssClass = "" },
+        new DataTableColumn { Title = "Events", CssClass = "text-center" }
+    },
+    Rows = Model.People.OrderBy(x => x.surname).Select(p =>
+    {
+        var flagHtml = !string.IsNullOrEmpty(p.flagCode)
+            ? $@"<img src=""{FlagHelper.GetFlagUrl(p.flagCode)}"" alt=""Flag"" class=""ril-flag"" />"
+            : "";
+        return new DataTableRow
+        {
+            Cells = new List<DataTableCell>
+            {
+                new DataTableCell
+                {
+                    Content = $@"<a class=""text-decoration-none"" href=""/PersonProfile?id={p.personRowKey}"">{p.firstName} {p.surname}</a>",
+                    CssClass = ""
+                },
+                new DataTableCell
+                {
+                    Content = flagHtml,
+                    CssClass = ""
+                },
+                new DataTableCell
+                {
+                    Content = p.eventCount.ToString(),
+                    CssClass = "text-center"
+                }
+            }
+        };
+    }).ToList(),
+    Responsive = true,
+    Sm = true,
+    Striped = true,
+    Hover = true,
+    Bordered = true,
+    DarkHeader = true,
+    Pager = Model.Pager,
+    EmptyMessage = "No co-drivers found."
+})

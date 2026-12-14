@@ -1,10 +1,13 @@
 @page
 @model App_FrontEnd.Pages.StageClassification
+@using App_FrontEnd.Pages
+@using App_FrontEnd.Pages.Shared
+@using App_FrontEnd.Helpers
 @{
     ViewData["Title"] = "Stage Classification";
     var hasStageSelected = Model.SelectedStageSeq.HasValue;
     var hasClassFilter = !string.IsNullOrEmpty(Model.ClassId);
-    
+
     // Build stage options to avoid RZ1031
     var stageOptions = new System.Text.StringBuilder();
     stageOptions.Append("<option value=\"\">— Select Stage —</option>");
@@ -13,7 +16,7 @@
         var selected = Model.SelectedStageSeq.HasValue && Model.SelectedStageSeq.Value == s.StageNumber ? " selected" : "";
         stageOptions.Append($"<option value=\"{s.StageNumber}\"{selected}>SS{s.StageNumber} - {s.StageName}</option>");
     }
-    
+
     // Build class filter options
     var classOptions = new System.Text.StringBuilder();
     if (hasStageSelected && Model.Entries.Any())
@@ -27,124 +30,113 @@
         }
     }
 }
-<div class="card-modern p-4 mb-4">
-    @if (!string.IsNullOrEmpty(Model.RallyName))
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel
+{
+    Title = !string.IsNullOrEmpty(Model.RallyName) ? $"{Model.EventDate.Year} {Model.RallyName}" : "Stage Classification",
+    Subtitle = (hasStageSelected ? $"— SS{Model.SelectedStageSeq}: {Model.SelectedStageName}" : "Select a stage to view classification") + (hasClassFilter ? $" — Class: {Model.ClassId}" : ""),
+    TitleLevel = "h2"
+})
+@await Html.PartialAsync("_Breadcrumb", new BreadcrumbModel
+{
+    Items = new List<BreadcrumbItem>
     {
-        <h2>@Model.EventDate.Year @Model.RallyName</h2>
-        <p class="text-muted">Stage Classification @(hasStageSelected ? $"— SS{Model.SelectedStageSeq}: {Model.SelectedStageName}" : "") @(hasClassFilter ? $"— Class: {Model.ClassId}" : "")</p>
+        new BreadcrumbItem { Text = "Rally Profile", Url = $"/RallyProfile?id={Model.RallyRowKey}" },
+        new BreadcrumbItem { Text = "Results", Url = $"/Leaderboard?id={Model.RallyRowKey}" },
+        new BreadcrumbItem { Text = "Stage Classification", IsActive = true }
     }
-    else
-    {
-        <h2>Stage Classification</h2>
-        <p class="text-muted">Select a stage to view classification @(hasClassFilter ? $"— Class: {Model.ClassId}" : "")</p>
-    }
+})
 
-    @if (hasStageSelected && Model.SelectedStageInfo != null)
-    {
-        <div class="row mb-3">
-            <div class="col-md-6">
-                <p class="mb-1"><strong>Length:</strong> @Model.SelectedStageInfo.StageLength @Model.SelectedStageInfo.StageType</p>
-            </div>
-            <div class="col-md-6">
-                @if (Model.SelectedStageInfo.BogeyTimeSeconds.HasValue)
-                {
-                    <p class="mb-1"><strong>Bogey Time:</strong> @Model.FormatTime(Model.SelectedStageInfo.BogeyTimeSeconds)</p>
-                }
-                @if (Model.SelectedStageInfo.MaxTimeSeconds.HasValue)
-                {
-                    <p class="mb-1"><strong>Max Time:</strong> @Model.FormatTime(Model.SelectedStageInfo.MaxTimeSeconds)</p>
-                }
-            </div>
+@if (hasStageSelected && Model.SelectedStageInfo != null)
+{
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <p class="mb-1"><strong>Length:</strong> @Model.SelectedStageInfo.StageLength @Model.SelectedStageInfo.StageType</p>
         </div>
-    }
-
-    <nav aria-label="breadcrumb" class="mb-3">
-        <ol class="breadcrumb bg-transparent mb-0 p-0">
-            <li class="breadcrumb-item"><a href="/RallyProfile?id=@Model.RallyRowKey">Rally Profile</a></li>
-            <li class="breadcrumb-item"><a href="/Leaderboard?id=@Model.RallyRowKey">Results</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Stage Classification</li>
-        </ol>
-    </nav>
-
-    <div class="row mb-4">
-        <label class="form-label">Select Stage</label>
-        <select class="form-select" id="stageSelector" data-rally-row-key="@Model.RallyRowKey">
-            @Html.Raw(stageOptions.ToString())
-        </select>
+        <div class="col-md-6">
+            @if (Model.SelectedStageInfo.BogeyTimeSeconds.HasValue)
+            {
+                <p class="mb-1"><strong>Bogey Time:</strong> @Model.FormatTime(Model.SelectedStageInfo.BogeyTimeSeconds)</p>
+            }
+            @if (Model.SelectedStageInfo.MaxTimeSeconds.HasValue)
+            {
+                <p class="mb-1"><strong>Max Time:</strong> @Model.FormatTime(Model.SelectedStageInfo.MaxTimeSeconds)</p>
+            }
+        </div>
     </div>
-    @if (hasStageSelected && Model.Entries.Any())
-    {
-        <div class="col-md-6 d-flex align-items-end">
-            <div class="w-100">
-                <label class="form-label">Filter by Class</label>
-                <select class="form-select" id="classFilter" data-rally-row-key="@Model.RallyRowKey">
-                    @Html.Raw(classOptions.ToString())
-                </select>
-            </div>
-        </div>
-    }
+}
+
+<div class="row mb-4">
+    <label class="form-label">Select Stage</label>
+    <select class="form-select" id="stageSelector" data-rally-row-key="@Model.RallyRowKey">
+        @Html.Raw(stageOptions.ToString())
+    </select>
 </div>
 
-    @if (hasStageSelected)
-    {
-        <div class="table-responsive">
-            <table class="table table-sm table-striped table-hover table-bordered rounded table-container">
-                <thead class="table-dark">
-                    <tr>
-                        <th class="text-center w-col-60">Ovr Pos</th>
-                        <th class="text-center w-col-60">Cls Pos</th>
-                        <th class="text-center w-col-80">Car #</th>
-                        <th>Driver</th>
-                        <th>Co-Driver</th>
-                        <th class="text-center w-col-80">Class</th>
-                        <th class="text-center w-col-120">Time</th>
-                        <th class="text-center w-col-100">Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var e in Model.Entries)
-                    {
-                        <tr class="hover-lift">
-                            <td class="text-center fw-bold">@e.OverallPosition@Model.GetTrophyEmoji(e.OverallPosition)</td>
-                            <td class="text-center fw-bold">@(e.ClassPosition > 0 ? e.ClassPosition.ToString() : "—")</td>
-                            <td class="text-center fw-bold">@e.RaceNumber</td>
-                            <td>@e.DriverName</td>
-                            <td>@e.CoDriverName</td>
-                            <td class="text-center">@e.RaceClass</td>
-                            <td class="text-center">@Model.FormatTime(e.TimeSeconds)</td>
-                            <td class="text-center">
-                                @if (!string.IsNullOrEmpty(e.Status))
-                                {
-                                    <span class="badge @(e.Status.ToLowerInvariant() switch {
-                                        "finished" => "bg-success",
-                                        "retired" => "bg-danger",
-                                        "running" => "bg-primary",
-                                        "superrally" => "bg-info text-dark",
-                                        "excluded" => "bg-dark",
-                                        "dns" => "bg-secondary",
-                                        "dnf" => "bg-danger",
-                                        "dsq" => "bg-dark",
-                                        _ => "bg-secondary"
-                                    })">@e.Status</span>
-                                }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+@if (hasStageSelected && Model.Entries.Any())
+{
+    <div class="col-md-6 d-flex align-items-end">
+        <div class="w-100">
+            <label class="form-label">Filter by Class</label>
+            <select class="form-select" id="classFilter" data-rally-row-key="@Model.RallyRowKey">
+                @Html.Raw(classOptions.ToString())
+            </select>
         </div>
-        @if (Model.Entries.Count == 0)
+    </div>
+}
+
+@if (hasStageSelected)
+{
+    @await Html.PartialAsync("_DataTable", new DataTableModel
+    {
+        Headers = new List<DataTableColumn>
         {
-            <p class="text-muted">No classification data for this stage.</p>
-        }
-    }
-    else
+            new DataTableColumn { Title = "Ovr Pos", CssClass = "text-center w-col-60" },
+            new DataTableColumn { Title = "Cls Pos", CssClass = "text-center w-col-60" },
+            new DataTableColumn { Title = "Car #", CssClass = "text-center w-col-80" },
+            new DataTableColumn { Title = "Driver", CssClass = "" },
+            new DataTableColumn { Title = "Co-Driver", CssClass = "" },
+            new DataTableColumn { Title = "Class", CssClass = "text-center w-col-80" },
+            new DataTableColumn { Title = "Time", CssClass = "text-center w-col-120" },
+            new DataTableColumn { Title = "Status", CssClass = "text-center w-col-100" }
+        },
+        Rows = Model.Entries.Select(e =>
+        {
+            var statusBadge = StatusBadgeHelper.GetBadgeHtml(e.Status);
+
+            return new DataTableRow
+            {
+                Cells = new List<DataTableCell>
+                {
+                    new DataTableCell { Content = $@"{e.OverallPosition}@{Model.GetTrophyEmoji(e.OverallPosition)}", CssClass = "text-center fw-bold" },
+                    new DataTableCell { Content = e.ClassPosition > 0 ? e.ClassPosition.ToString() : "—", CssClass = "text-center fw-bold" },
+                    new DataTableCell { Content = e.RaceNumber.ToString(), CssClass = "text-center fw-bold" },
+                    new DataTableCell { Content = e.DriverName, CssClass = "" },
+                    new DataTableCell { Content = e.CoDriverName, CssClass = "" },
+                    new DataTableCell { Content = e.RaceClass, CssClass = "text-center" },
+                    new DataTableCell { Content = Model.FormatTime(e.TimeSeconds), CssClass = "text-center" },
+                    new DataTableCell { Content = statusBadge, CssClass = "text-center" }
+                }
+            };
+        }).ToList(),
+        Responsive = true,
+        Sm = true,
+        Striped = true,
+        Hover = true,
+        Bordered = true,
+        DarkHeader = true,
+        Pager = null,
+        EmptyMessage = "No classification data for this stage."
+    })
+}
+else
+{
+    @await Html.PartialAsync("_EmptyState", new EmptyStateModel
     {
-        <div class="text-center text-muted py-5">
-            <p>Select a stage from the dropdown above to view the classification.</p>
-        </div>
-    }
-</div>
+        Title = "Select a stage",
+        Message = "Select a stage from the dropdown above to view the classification.",
+        Icon = "🏁"
+    })
+}
 
 @section Scripts {
     <script src="~/js/stage-classification.js" asp-append-version="true"></script>

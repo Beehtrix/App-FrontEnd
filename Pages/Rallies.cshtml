@@ -1,35 +1,60 @@
 @page
 @model App_FrontEnd.Pages.RalliesModel
 @using App_FrontEnd.Helpers
+@using App_FrontEnd.Pages.Shared
 @{
     ViewData["Title"] = "Rallies";
 }
-<div class="card-modern p-4 mb-4">
-<h2>Rallies</h2>
-<p class="text-muted">Directory of rallies.</p>
-
-<!-- Search form -->
-<form method="get" class="row g-2 mb-3 align-items-end">
-    <div class="col-auto">
-        <label for="q" class="visually-hidden">Search rallies</label>
-        <input type="search" name="q" id="q" class="form-control form-control-sm" 
-               placeholder="Search by name, country, region..." value="@Model.SearchQuery" />
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-primary btn-sm">Search</button>
-        <a asp-page="Rallies" class="btn btn-outline-secondary btn-sm">Clear</a>
-    </div>
-</form>
-
-<table class="table table-sm table-striped table-hover table-bordered rounded table-container">
-<thead><tr><th></th><th>Year</th><th>Name</th><th>Competitive Distance</th></tr></thead>
-<tbody>
-@foreach (var r in Model.Rallies)
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel
 {
-<tr><td>@if (!string.IsNullOrEmpty(r.FlagCode)) { <img src="@FlagHelper.GetFlagUrl(r.FlagCode)" alt="Flag" class="ril-flag" /> }</td><td>@r.Year</td><td><a class="text-decoration-none" href="/RallyProfile?id=@r.RowKey">@r.EventName</a></td><td>@r.FormattedDistance</td></tr>
-}
-</tbody></table>
-
-<!-- Pager -->
-@await Html.PartialAsync("_Pager", Model.Pager)
-</div>
+    Title = "Rallies",
+    Subtitle = "Directory of rallies.",
+    TitleLevel = "h2"
+})
+@await Html.PartialAsync("_SearchForm", new SearchFormModel
+{
+    SearchQuery = Model.SearchQuery,
+    Placeholder = "Search by name, country, region...",
+    SearchUrl = "/Rallies",
+    ClearUrl = "/Rallies",
+    Id = "q",
+    Name = "q"
+})
+@await Html.PartialAsync("_DataTable", new DataTableModel
+{
+    Headers = new List<DataTableColumn>
+    {
+        new DataTableColumn { Title = "", CssClass = "", Width = "30px" },
+        new DataTableColumn { Title = "Year", CssClass = "text-center", Width = "80px" },
+        new DataTableColumn { Title = "Name", CssClass = "" },
+        new DataTableColumn { Title = "Competitive Distance", CssClass = "text-center" }
+    },
+    Rows = Model.Rallies.Select(r =>
+    {
+        var flagHtml = !string.IsNullOrEmpty(r.FlagCode)
+            ? $@"<img src=""{FlagHelper.GetFlagUrl(r.FlagCode)}"" alt=""Flag"" class=""ril-flag"" />"
+            : "";
+        return new DataTableRow
+        {
+            Cells = new List<DataTableCell>
+            {
+                new DataTableCell { Content = flagHtml, CssClass = "text-center" },
+                new DataTableCell { Content = r.Year.ToString(), CssClass = "text-center" },
+                new DataTableCell
+                {
+                    Content = $@"<a class=""text-decoration-none"" href=""/RallyProfile?id={r.RowKey}"">{r.EventName}</a>",
+                    CssClass = ""
+                },
+                new DataTableCell { Content = r.FormattedDistance, CssClass = "text-center" }
+            }
+        };
+    }).ToList(),
+    Responsive = true,
+    Sm = true,
+    Striped = true,
+    Hover = true,
+    Bordered = true,
+    DarkHeader = true,
+    Pager = Model.Pager,
+    EmptyMessage = "No rallies found."
+})

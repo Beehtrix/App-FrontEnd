@@ -1,0 +1,51 @@
+@*
+  _SearchForm.cshtml
+  Standardized search/filter form.
+  Usage:
+    @await Html.PartialAsync("_SearchForm", new SearchFormModel
+    {
+        SearchQuery = Model.SearchQuery,
+        Placeholder = "Search by name, country...",
+        SearchUrl = "/Cars",
+        ClearUrl = "/Cars",
+        Id = "q",
+        Name = "q"
+    })
+*@
+@model App_FrontEnd.Pages.Shared.SearchFormModel
+@{
+    var formClass = Model.FormClass ?? "row g-2 mb-3 align-items-end";
+    var inputClass = Model.InputClass ?? "form-control form-control-sm";
+    var searchBtnClass = Model.SearchBtnClass ?? "btn btn-primary btn-sm";
+    var clearBtnClass = Model.ClearBtnClass ?? "btn btn-outline-secondary btn-sm";
+    var labelText = Model.LabelText ?? "Search";
+    var inputId = Model.Id ?? "q";
+    var inputName = Model.Name ?? "q";
+    var searchBtnText = Model.SearchBtnText ?? "Search";
+    var clearBtnText = Model.ClearBtnText ?? "Clear";
+    var actionUrl = Model.SearchUrl ?? "";
+    var actionAttr = string.IsNullOrEmpty(actionUrl) ? "" : $" action=\"{actionUrl}\"";
+}
+@Html.Raw($"<form method=\"get\" class=\"{formClass}\"{actionAttr}>")
+    <div class="col-auto">
+        <label for="@inputId" class="visually-hidden">@labelText</label>
+        <input type="search" name="@inputName" id="@inputId" class="@inputClass"
+               placeholder="@Model.Placeholder" value="@Model.SearchQuery" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="@searchBtnClass">@searchBtnText</button>
+        @if (!string.IsNullOrEmpty(Model.ClearUrl))
+        {
+            <a href="@Model.ClearUrl" class="@clearBtnClass">@clearBtnText</a>
+        }
+    </div>
+    @if (Model.AdditionalFields != null)
+    {
+        @foreach (var field in Model.AdditionalFields)
+        {
+            <div class="col-auto">
+                @field
+            </div>
+        }
+    }
+@Html.Raw("</form>")

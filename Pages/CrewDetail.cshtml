@@ -1,23 +1,20 @@
 @page
 @model App_FrontEnd.Pages.CrewDetail
+@using App_FrontEnd.Pages.Shared
+@using App_FrontEnd.Helpers
 @{
     var driver = string.IsNullOrEmpty(Model.DriverName) ? "Driver" : Model.DriverName;
     var coDriver = string.IsNullOrEmpty(Model.CoDriverName) ? "Co-Driver" : Model.CoDriverName;
     var rally = string.IsNullOrEmpty(Model.RallyName) ? "Rally" : Model.RallyName;
     ViewData["Title"] = $"{driver} / {coDriver} - {rally}";
 }
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel
+{
+    Title = "Crew Detail",
+    Subtitle = !string.IsNullOrEmpty(Model.RallyName) ? $"{Model.EventDate.Year} {Model.RallyName}" : "Stage Times Detail",
+    TitleLevel = "h2"
+})
 <div class="card-modern p-4 mb-4">
-    @if (!string.IsNullOrEmpty(Model.RallyName))
-    {
-        <h2>@Model.EventDate.Year @Model.RallyName</h2>
-        <p class="text-muted">Crew Stage Times Detail</p>
-    }
-    else
-    {
-        <h2>Crew Detail</h2>
-        <p class="text-muted">Stage Times Detail</p>
-    }
-
     <div class="card mb-3">
         <div class="card-body">
             <div class="row">
@@ -50,7 +47,7 @@
                     }
                 </div>
                 <div class="col-md-6 text-md-end">
-                    <p class="mb-1">Status: <span class="badge @Model.GetStatusBadgeClass(Model.Status)">@Model.Status</span></p>
+                    <p class="mb-1">Status: <span class="badge @StatusBadgeHelper.GetBadgeClass(Model.Status)">@Model.Status</span></p>
                     <p class="mb-1">Total Time: <strong>@Model.FormatTime(Model.TotalTimeSeconds)</strong></p>
                     <p class="mb-1">Stages Completed: <strong>@Model.StagesCompleted / @Model.TotalStages</strong></p>
                 </div>
@@ -59,77 +56,97 @@
         </div>
     </div>
 
-    <div class="table-responsive">
-        <table class="table table-sm table-striped table-hover table-bordered rounded table-container">
-            <thead class="table-dark">
-                <tr>
-                    <th class="text-center w-col-60">Stage</th>
-                    <th class="w-col-200">Stage Name</th>
-                    <th class="text-center w-col-100">Type</th>
-                    <th class="text-center w-col-120">Time</th>
-                    <th class="text-center w-col-100">Status</th>
-                    <th class="text-center w-col-80">Ovr Pos</th>
-                    <th class="text-center w-col-80">Cls Pos</th>
-                    <th class="text-center w-col-100">Bogey</th>
-                    <th class="text-center w-col-100">Max Time</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var s in Model.Stages)
-                {
-                    var rowClass = "";
-                    if (s.BogeyTimeHit == true || s.MaxTimeHit == true)
-                    {
-                        rowClass = "table-danger";
-                    }
-                    <tr class="@rowClass hover-lift">
-                        <td class="text-center fw-bold">SS@(s.StageSequence)</td>
-                        <td>@s.StageName</td>
-                        <td class="text-center">@s.StageType</td>
-                        <td class="text-center">@Model.FormatStageTime(s.TimeSeconds)</td>
-                        <td class="text-center">
-                            @if (!string.IsNullOrEmpty(s.Status))
-                            {
-                                <span class="badge @Model.GetStatusBadgeClass(s.Status)">@s.Status</span>
-                            }
-                            @if (!string.IsNullOrEmpty(s.RetirementReason))
-                            {
-                                <br /><small class="text-muted">@s.RetirementReason</small>
-                            }
-                        </td>
-                        <td class="text-center fw-bold">@(s.OverallPosition.HasValue ? s.OverallPosition.ToString() + Model.GetTrophyEmoji(s.OverallPosition.Value) : "—")</td>
-                        <td class="text-center fw-bold">@(s.ClassPosition.HasValue ? s.ClassPosition.ToString() : "—")</td>
-                        <td class="text-center">
-                            @if (s.BogeyTimeSeconds.HasValue)
-                            {
-                                <small>@Model.FormatStageTime(s.BogeyTimeSeconds)</small>
-                            }
-                            @if (s.BogeyTimeHit == true)
-                            {
-                                <span class="badge bg-warning text-dark">Bogey Hit</span>
-                            }
-                        </td>
-                        <td class="text-center">
-                            @if (s.MaxTimeSeconds.HasValue)
-                            {
-                                <small>@Model.FormatStageTime(s.MaxTimeSeconds)</small>
-                            }
-                            @if (s.MaxTimeHit == true)
-                            {
-                                <span class="badge bg-danger">Max Time Hit</span>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-    @if (Model.Stages.Count == 0)
+    @if (Model.Stages.Any())
     {
-        <p class="text-muted">No stage times found for this entrant.</p>
+        @await Html.PartialAsync("_DataTable", new DataTableModel
+        {
+            Headers = new List<DataTableColumn>
+            {
+                new DataTableColumn { Title = "Stage", CssClass = "text-center w-col-60" },
+                new DataTableColumn { Title = "Stage Name", CssClass = "w-col-200" },
+                new DataTableColumn { Title = "Type", CssClass = "text-center w-col-100" },
+                new DataTableColumn { Title = "Time", CssClass = "text-center w-col-120" },
+                new DataTableColumn { Title = "Status", CssClass = "text-center w-col-100" },
+                new DataTableColumn { Title = "Ovr Pos", CssClass = "text-center w-col-80" },
+                new DataTableColumn { Title = "Cls Pos", CssClass = "text-center w-col-80" },
+                new DataTableColumn { Title = "Bogey", CssClass = "text-center w-col-100" },
+                new DataTableColumn { Title = "Max Time", CssClass = "text-center w-col-100" }
+            },
+            Rows = Model.Stages.Select(s =>
+            {
+                var rowClass = "";
+                if (s.BogeyTimeHit == true || s.MaxTimeHit == true)
+                {
+                    rowClass = "table-danger";
+                }
+                return new DataTableRow
+                {
+                    Cells = new List<DataTableCell>
+                    {
+                        new DataTableCell { Content = $"SS{s.StageSequence}", CssClass = "text-center fw-bold" },
+                        new DataTableCell { Content = s.StageName, CssClass = "" },
+                        new DataTableCell { Content = s.StageType, CssClass = "text-center" },
+                        new DataTableCell { Content = Model.FormatStageTime(s.TimeSeconds), CssClass = "text-center" },
+                        new DataTableCell
+                        {
+                            Content = !string.IsNullOrEmpty(s.Status)
+                                ? StatusBadgeHelper.GetBadgeHtml(s.Status)
+                                : "—",
+                            CssClass = "text-center"
+                        },
+                        new DataTableCell
+                        {
+                            Content = s.OverallPosition.HasValue
+                                ? $"{s.OverallPosition}{Model.GetTrophyEmoji(s.OverallPosition.Value)}"
+                                : "—",
+                            CssClass = "text-center fw-bold"
+                        },
+                        new DataTableCell
+                        {
+                            Content = s.ClassPosition.HasValue ? s.ClassPosition.ToString() : "—",
+                            CssClass = "text-center fw-bold"
+                        },
+                        new DataTableCell
+                        {
+                            Content = s.MaxTimeSeconds.HasValue
+                                ? $"<small>{Model.FormatStageTime(s.MaxTimeSeconds)}</small>" +
+                                  (s.MaxTimeHit == true ? "<span class=\"badge bg-danger\">Max Time Hit</span>" : "")
+                                : "—",
+                            CssClass = "text-center"
+                        },
+                        new DataTableCell
+                        {
+                            Content = s.MaxTimeSeconds.HasValue
+                                ? $"<small>@{Model.FormatStageTime(s.MaxTimeSeconds)}</small>" +
+                                  (s.MaxTimeHit == true ? "<span class=\"badge bg-danger\">Max Time Hit</span>" : "")
+                                : "—",
+                            CssClass = "text-center"
+                        }
+                    },
+                    CssClass = rowClass
+                };
+            }).ToList(),
+            Responsive = true,
+            Sm = true,
+            Striped = true,
+            Hover = true,
+            Bordered = true,
+            DarkHeader = true,
+            Pager = null,
+            EmptyMessage = "No stage times found for this entrant."
+        })
     }
-    </div>
+    else
+    {
+        @await Html.PartialAsync("_EmptyState", new EmptyStateModel
+        {
+            Title = "No stage times found",
+            Message = "No stage times found for this entrant.",
+            Icon = "🏁"
+        })
+    }
+</div>
 
-    @section Scripts {
-        <script src="~/js/crew-detail.js" asp-append-version="true"></script>
-    }
+@section Scripts {
+    <script src="~/js/crew-detail.js" asp-append-version="true"></script>
+}

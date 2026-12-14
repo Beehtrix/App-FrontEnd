@@ -23,7 +23,7 @@ public class StatisticsModel : PageModel
         var baseUrl = _configuration["ApiBaseUrl"]!;
         using var client = new HttpClient();
         client.BaseAddress = new Uri(baseUrl + "/");
-        
+
         try
         {
             var data = await client.GetFromJsonAsync<StatisticsResponse>("/statistics/leaderboards");
@@ -37,6 +37,85 @@ public class StatisticsModel : PageModel
             // Log error in production
         }
     }
+
+    public record StatCardConfig(string CategoryKey, bool ShowFlag);
+
+    public record StatSectionConfig(
+        string Title,
+        string IconClass,
+        string? Description,
+        List<StatCardConfig> Cards);
+
+    public List<StatSectionConfig> Sections => new()
+    {
+        new StatSectionConfig(
+            Title: "Drivers",
+            IconClass: "bi bi-trophy-fill me-2",
+            Description: null,
+            Cards: new List<StatCardConfig>
+            {
+                new("drivers-overall", true),
+                new("drivers-class", true)
+            }),
+        new StatSectionConfig(
+            Title: "Co-Drivers",
+            IconClass: "bi bi-person-badge-fill me-2",
+            Description: null,
+            Cards: new List<StatCardConfig>
+            {
+                new("codrivers-overall", true),
+                new("codrivers-class", true)
+            }),
+        new StatSectionConfig(
+            Title: "Cars",
+            IconClass: "bi bi-car-front-fill me-2",
+            Description: null,
+            Cards: new List<StatCardConfig>
+            {
+                new("cars-overall", false),
+                new("cars-class", false)
+            }),
+        new StatSectionConfig(
+            Title: "Most Retirements",
+            IconClass: "bi bi-emoji-frown-fill me-2",
+            Description: null,
+            Cards: new List<StatCardConfig>
+            {
+                new("drivers-retirements", true),
+                new("codrivers-retirements", true),
+                new("cars-retirements", false)
+            }),
+        new StatSectionConfig(
+            Title: "Bogey Times",
+            IconClass: "bi bi-lightning-fill me-2",
+            Description: "Bogey time = fastest allowed time on a stage. Hitting it is a <strong>positive</strong> achievement!",
+            Cards: new List<StatCardConfig>
+            {
+                new("drivers-bogey", true),
+                new("codrivers-bogey", true),
+                new("cars-bogey", false)
+            }),
+        new StatSectionConfig(
+            Title: "Events Entered",
+            IconClass: "bi bi-calendar-check me-2",
+            Description: null,
+            Cards: new List<StatCardConfig>
+            {
+                new("drivers-events-entered", true),
+                new("codrivers-events-entered", true),
+                new("cars-events-entered", false)
+            }),
+        new StatSectionConfig(
+            Title: "Events Finished",
+            IconClass: "bi bi-flag-checkered me-2",
+            Description: null,
+            Cards: new List<StatCardConfig>
+            {
+                new("drivers-events-finished", true),
+                new("codrivers-events-finished", true),
+                new("cars-events-finished", false)
+            })
+    };
 
     public string FormatValue(int value, string category) => category switch
     {
