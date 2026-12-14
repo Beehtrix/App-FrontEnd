@@ -1,42 +1,41 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using System.Net.Http.Json;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using App_FrontEnd.Services;
 
-namespace App_FrontEnd.Pages
+namespace App_FrontEnd.Pages;
+
+public class CanHelpModel : PageModel
 {
-    public class CanHelpModel : PageModel
+    public List<MissingCanHelpItem> Items { get; set; } = new();
+    public int Count { get; set; }
+
+    private readonly IApiClient _apiClient;
+    private readonly ILogger<CanHelpModel> _logger;
+
+    public CanHelpModel(IApiClient apiClient, ILogger<CanHelpModel> logger)
     {
-        public List<MissingCanHelpItem> Items { get; set; } = new();
-        public int Count { get; set; }
+        _apiClient = apiClient;
+        _logger = logger;
+    }
 
-        private readonly IConfiguration _configuration;
-
-        public CanHelpModel(IConfiguration configuration)
+    public async Task OnGetAsync()
+    {
+        try
         {
-            _configuration = configuration;
+            var data = await _apiClient.GetFromJsonAsync<MissingCanHelpResponse>("/helpneeded/cars");
+            if (data != null)
+            {
+                Items = data.Items ?? new();
+                Count = data.Count;
+            }
         }
-
-        public async Task OnGetAsync()
+        catch (HttpRequestException ex)
         {
-            var baseUrl = _configuration["ApiBaseUrl"]!;
-            using var c = new HttpClient();
-            c.BaseAddress = new Uri(baseUrl + "/");
-
-            try
-            {
-                var data = await c.GetFromJsonAsync<MissingCanHelpResponse>("/helpneeded/cars");
-                if (data != null)
-                {
-                    Items = data.Items ?? new();
-                    Count = data.Count;
-                }
-            }
-            catch (Exception ex)
-            {
-                var logger = HttpContext.RequestServices.GetRequiredService<ILogger<CanHelpModel>>();
-                logger.LogError(ex, "Failed to fetch CanHelp data from {Url}", baseUrl);
-            }
+            _logger.LogError(ex, "Failed to fetch CanHelp data");
+        }
+        catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+        {
+            _logger.LogError(ex, "Timeout fetching CanHelp data");
         }
     }
 }

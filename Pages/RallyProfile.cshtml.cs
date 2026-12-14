@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using System.Net.Http.Json;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using System.Linq;
 using App_FrontEnd.Helpers;
+using App_FrontEnd.Services;
 
 namespace App_FrontEnd.Pages;
 
@@ -25,11 +25,13 @@ public class RallyProfile : PageModel
     public string? LogoUrl { get; set; }
     public string RallyRowKey { get; set; } = string.Empty;
 
-    private readonly IConfiguration _configuration;
+    private readonly IApiClient _apiClient;
+    private readonly ILogger<RallyProfile> _logger;
 
-    public RallyProfile(IConfiguration configuration)
+    public RallyProfile(IApiClient apiClient, ILogger<RallyProfile> logger)
     {
-        _configuration = configuration;
+        _apiClient = apiClient;
+        _logger = logger;
     }
 
     public async Task OnGetAsync()
@@ -37,58 +39,88 @@ public class RallyProfile : PageModel
         var id = Request.Query["id"].ToString();
         if (!string.IsNullOrEmpty(id))
         {
-            var baseUrl = _configuration["ApiBaseUrl"]!;
-            using var c = new HttpClient();
-            c.BaseAddress = new Uri(baseUrl + "/");
-            var data = await c.GetFromJsonAsync<RallyProfileItem>($"/profiles/rally?id={id}");
-            if (data != null)
+            try
             {
-                RallyName = data.RallyName;
-                EventDate = data.EventDate;
-                EndDate = data.EndDate;
-                LogoUrl = data.LogoUrl;
-                LengthKm = data.LengthKm;
-                StageCount = data.StageCount;
-                EntryCount = data.EntryCount;
-                FinishCount = data.FinishCount;
-                RetireCount = data.RetireCount;
-                Website = data.Website ?? "";
-                Stages = data.Stages ?? new();
-                Country = data.Country;
-                Region = data.Region;
-                FlagCode = data.FlagCode;
-                RallyRowKey = data.RallyRowKey;
+                var data = await _apiClient.GetFromJsonAsync<RallyProfileItem>($"/profiles/rally?id={id}");
+                if (data != null)
+                {
+                    RallyName = data.RallyName;
+                    EventDate = data.EventDate;
+                    EndDate = data.EndDate;
+                    LogoUrl = data.LogoUrl;
+                    LengthKm = data.LengthKm;
+                    StageCount = data.StageCount;
+                    EntryCount = data.EntryCount;
+                    FinishCount = data.FinishCount;
+                    RetireCount = data.RetireCount;
+                    Website = data.Website ?? "";
+                    Stages = data.Stages ?? new();
+                    Country = data.Country;
+                    Region = data.Region;
+                    FlagCode = data.FlagCode;
+                    RallyRowKey = data.RallyRowKey;
+                }
             }
+            catch (HttpRequestException ex)
+            {
+                _logger.LogError(ex, "Failed to load rally profile {Id}", id);
+            }
+            catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+            {
+                _logger.LogError(ex, "Timeout loading rally profile {Id}", id);
+            }
+
             if (!Stages.Any() && !string.IsNullOrEmpty(id))
             {
                 try
                 {
-                    var stages = await c.GetFromJsonAsync<List<StageInfo>>($"/profiles/rally/stages?id={id}");
+                    var stages = await _apiClient.GetFromJsonAsync<List<StageInfo>>($"/profiles/rally/stages?id={id}");
                     if (stages != null) Stages = stages;
                 }
-                catch { }
+                catch (HttpRequestException ex)
+                {
+                    _logger.LogError(ex, "Failed to load stages for rally {Id}", id);
+                }
+                catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+                {
+                    _logger.LogError(ex, "Timeout loading stages for rally {Id}", id);
+                }
             }
 
             // Fetch finish/retire counts from leaderboard endpoints
             try
             {
-                var lbData = await c.GetFromJsonAsync<LeaderboardResponse>($"/leaderboard?id={id}");
+                var lbData = await _apiClient.GetFromJsonAsync<LeaderboardResponse>($"/leaderboard?id={id}");
                 if (lbData != null)
                 {
                     FinishCount = lbData.Items?.Count(x => string.Equals(x.Status, "Finished", StringComparison.OrdinalIgnoreCase)) ?? 0;
                 }
             }
-            catch { }
+            catch (HttpRequestException ex)
+            {
+                _logger.LogError(ex, "Failed to load leaderboard for rally {Id}", id);
+            }
+            catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+            {
+                _logger.LogError(ex, "Timeout loading leaderboard for rally {Id}", id);
+            }
 
             try
             {
-                var retData = await c.GetFromJsonAsync<RetirementsResponse>($"/leaderboard/retirements?id={id}");
+                var retData = await _apiClient.GetFromJsonAsync<RetirementsResponse>($"/leaderboard/retirements?id={id}");
                 if (retData != null)
                 {
                     RetireCount = retData.Count;
                 }
             }
-            catch { }
+            catch (HttpRequestException ex)
+            {
+                _logger.LogError(ex, "Failed to load retirements for rally {Id}", id);
+            }
+            catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+            {
+                _logger.LogError(ex, "Timeout loading retirements for rally {Id}", id);
+            }
         }
     }
 }

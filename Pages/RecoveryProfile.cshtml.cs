@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using System.Net.Http.Json;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using App_FrontEnd.Services;
 
 namespace App_FrontEnd.Pages;
 
@@ -10,26 +10,37 @@ public class RecoveryProfile : PageModel
     public string? Website { get; set; }
     public string RowKey { get; set; } = "";
     public List<RecoveryEvent> Events { get; set; } = new();
-    private readonly IConfiguration _configuration;
 
-    public RecoveryProfile(IConfiguration configuration)
+    private readonly IApiClient _apiClient;
+    private readonly ILogger<RecoveryProfile> _logger;
+
+    public RecoveryProfile(IApiClient apiClient, ILogger<RecoveryProfile> logger)
     {
-        _configuration = configuration;
+        _apiClient = apiClient;
+        _logger = logger;
     }
 
     public async Task OnGetAsync()
     {
         var id = Request.Query["id"].ToString();
         RowKey = id;
-        var baseUrl = _configuration["ApiBaseUrl"]!;
-        using var c = new HttpClient();
-        c.BaseAddress = new Uri(baseUrl + "/");
-        var data = await c.GetFromJsonAsync<RecoveryResp>($"/profiles/recovery?id={id}");
-        if (data != null)
+        try
         {
-            Name = data.name ?? "";
-            Website = data.website;
-            Events = data.events ?? new();
+            var data = await _apiClient.GetFromJsonAsync<RecoveryResp>($"/profiles/recovery?id={id}");
+            if (data != null)
+            {
+                Name = data.name ?? "";
+                Website = data.website;
+                Events = data.events ?? new();
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Failed to load recovery profile {Id}", id);
+        }
+        catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+        {
+            _logger.LogError(ex, "Timeout loading recovery profile {Id}", id);
         }
     }
 

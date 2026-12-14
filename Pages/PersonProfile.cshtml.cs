@@ -1,11 +1,10 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Extensions.Configuration;
-using System.Net.Http.Json;
+using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 using System.Globalization;
 using App_FrontEnd.Helpers;
+using App_FrontEnd.Services;
 
 namespace App_FrontEnd.Pages;
 
@@ -17,27 +16,38 @@ public class PersonProfile : PageModel
     public string FlagCode { get; set; } = string.Empty;
     public string FlagUrl => FlagHelper.GetFlagUrl(FlagCode);
     public List<PersonEvent> Events { get; set; } = new();
-    private readonly IConfiguration _configuration;
 
-    public PersonProfile(IConfiguration configuration)
+    private readonly IApiClient _apiClient;
+    private readonly ILogger<PersonProfile> _logger;
+
+    public PersonProfile(IApiClient apiClient, ILogger<PersonProfile> logger)
     {
-        _configuration = configuration;
+        _apiClient = apiClient;
+        _logger = logger;
     }
 
     public async Task OnGetAsync()
     {
         var id = Request.Query["id"].ToString();
-        var baseUrl = _configuration["ApiBaseUrl"]!;
-        using var c = new HttpClient();
-        c.BaseAddress = new Uri(baseUrl + "/");
-        var data = await c.GetFromJsonAsync<PersonProfileApiResponse>($"/profiles/person?id={id}");
-        if (data != null)
+        try
         {
-            FirstName = data.firstName;
-            Surname = data.surname;
-            Nationality = data.nationality;
-            FlagCode = data.flagCode;
-            Events = data.events ?? new();
+            var data = await _apiClient.GetFromJsonAsync<PersonProfileApiResponse>($"/profiles/person?id={id}");
+            if (data != null)
+            {
+                FirstName = data.firstName;
+                Surname = data.surname;
+                Nationality = data.nationality;
+                FlagCode = data.flagCode;
+                Events = data.events ?? new();
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Failed to load person profile {Id}", id);
+        }
+        catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+        {
+            _logger.LogError(ex, "Timeout loading person profile {Id}", id);
         }
     }
 

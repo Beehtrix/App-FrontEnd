@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Identity.Web;
 using Microsoft.Identity.Web.UI;
 using Polly;
+using System.Net.Http.Headers;
 using App_FrontEnd.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -153,6 +154,39 @@ builder.Services.AddHttpClient("Dvla", (sp, client) =>
 });
 
 builder.Services.AddScoped<IDvlaVehicleService, DvlaVehicleService>();
+
+// Register typed API client for App-API calls (R-15)
+builder.Services.Configure<ApiClientOptions>(builder.Configuration.GetSection("ApiClient"));
+
+// Read ApiClient options for resilience handler configuration
+var apiClientOptions = builder.Configuration.GetSection("ApiClient").Get<ApiClientOptions>() ?? new ApiClientOptions();
+
+builder.Services.AddHttpClient("Api", (sp, client) =>
+{
+    var apiBaseUrl = sp.GetRequiredService<string>(); // Validated singleton from R-07
+    var opts = sp.GetRequiredService<IOptions<ApiClientOptions>>().Value;
+
+    client.BaseAddress = new Uri(apiBaseUrl + "/");
+    client.Timeout = TimeSpan.FromSeconds(opts.TimeoutSeconds);
+    client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+})
+.AddStandardResilienceHandler(options =>
+{
+    options.Retry.MaxRetryAttempts = apiClientOptions.MaxRetryAttempts;
+    options.Retry.Delay = TimeSpan.FromSeconds(apiClientOptions.RetryDelaySeconds);
+    options.Retry.BackoffType = DelayBackoffType.Exponential;
+    options.Retry.UseJitter = apiClientOptions.UseJitter;
+    options.Retry.ShouldHandle = args => ValueTask.FromResult(
+        args.Outcome.Result?.StatusCode is System.Net.HttpStatusCode.TooManyRequests
+        or System.Net.HttpStatusCode.InternalServerError
+        or System.Net.HttpStatusCode.ServiceUnavailable
+        or System.Net.HttpStatusCode.GatewayTimeout
+        or System.Net.HttpStatusCode.RequestTimeout
+    );
+    options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(apiClientOptions.TimeoutSeconds);
+});
+
+builder.Services.AddScoped<IApiClient, ApiClient>();
 
 builder.Services.AddRazorPages();
 
