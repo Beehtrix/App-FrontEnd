@@ -22,8 +22,7 @@ public class ClubsModel : PageModel
     public async Task OnGetAsync(
         [FromQuery] string? q = null,
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20,
-        [FromQuery] string? continuationToken = null)
+        [FromQuery] int pageSize = 20)
     {
         SearchQuery = q ?? "";
 
@@ -36,54 +35,21 @@ public class ClubsModel : PageModel
         using var client = new HttpClient();
         client.BaseAddress = new Uri(baseUrl + "/");
 
-        // Build query string
-        var queryParts = new List<string>();
-        if (!string.IsNullOrEmpty(continuationToken))
-        {
-            queryParts.Add($"continuationToken={Uri.EscapeDataString(continuationToken)}");
-        }
-        else
-        {
-            queryParts.Add($"page={page}");
-        }
-        queryParts.Add($"pageSize={pageSize}");
-        if (!string.IsNullOrEmpty(SearchQuery))
-            queryParts.Add($"q={Uri.EscapeDataString(SearchQuery)}");
+        // Get total count
+        var countResp = await client.GetFromJsonAsync<CountResp>($"clubs?countOnly=true{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
+        var totalCount = countResp?.count ?? 0;
 
-        var queryString = string.Join("&", queryParts);
-
-        // Get total count (only on page 1 without continuation token)
-        int totalCount = 0;
-        if (string.IsNullOrEmpty(continuationToken) && page == 1)
-        {
-            var countResp = await client.GetFromJsonAsync<CountResp>($"clubs?countOnly=true{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
-            totalCount = countResp?.count ?? 0;
-        }
-        else
-        {
-            // For subsequent pages, we don't have an easy total count without scanning
-            // This is a limitation of continuation tokens - we can show "Next" but not total pages
-            // We'll rely on the API returning continuationToken when more pages exist
-            totalCount = page * pageSize; // Placeholder, will be adjusted if we have NextContinuationToken
-        }
-
-        // Get paged items - API returns {count, items, continuationToken?}
-        var pagedResp = await client.GetFromJsonAsync<PagedResponse<ClubItem>>($"clubs?{queryString}");
+        // Get paged items - API returns {count, items}
+        var pagedResp = await client.GetFromJsonAsync<PagedResponse<ClubItem>>($"clubs?page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
         Clubs = pagedResp?.items ?? new List<ClubItem>();
-        var nextContinuationToken = pagedResp?.continuationToken;
-
-        // If we have a nextContinuationToken but no totalCount, estimate total pages
-        var hasMorePages = !string.IsNullOrEmpty(nextContinuationToken);
 
         Pager = new PagerModel
         {
             Page = page,
             PageSize = pageSize,
-            TotalCount = hasMorePages && totalCount == 0 ? (page + 1) * pageSize : totalCount,
+            TotalCount = totalCount,
             SearchQuery = SearchQuery,
-            PageName = "Clubs",
-            ContinuationToken = continuationToken,
-            NextContinuationToken = nextContinuationToken
+            PageName = "Clubs"
         };
     }
 }

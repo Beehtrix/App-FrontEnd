@@ -23,8 +23,7 @@ public class DriversModel : PageModel
     public async Task OnGetAsync(
         [FromQuery] string? q = null,
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20,
-        [FromQuery] string? continuationToken = null)
+        [FromQuery] int pageSize = 20)
     {
         SearchQuery = q ?? "";
 
@@ -37,50 +36,21 @@ public class DriversModel : PageModel
         using var client = new HttpClient();
         client.BaseAddress = new Uri(baseUrl + "/");
 
-        // Build query string
-        var queryParts = new List<string> { "type=driver" };
-        if (!string.IsNullOrEmpty(continuationToken))
-        {
-            queryParts.Add($"continuationToken={Uri.EscapeDataString(continuationToken)}");
-        }
-        else
-        {
-            queryParts.Add($"page={page}");
-        }
-        queryParts.Add($"pageSize={pageSize}");
-        if (!string.IsNullOrEmpty(SearchQuery))
-            queryParts.Add($"q={Uri.EscapeDataString(SearchQuery)}");
-
-        var queryString = string.Join("&", queryParts);
-
-        // Get total count (only on page 1 without continuation token)
-        int totalCount = 0;
-        if (string.IsNullOrEmpty(continuationToken) && page == 1)
-        {
-            var countResp = await client.GetFromJsonAsync<CountResp>($"people?type=driver&countOnly=true{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
-            totalCount = countResp?.count ?? 0;
-        }
-        else
-        {
-            totalCount = page * pageSize;
-        }
+        // Get total count
+        var countResp = await client.GetFromJsonAsync<CountResp>($"people?type=driver&countOnly=true{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
+        var totalCount = countResp?.count ?? 0;
 
         // Get paged items
-        var resp = await client.GetFromJsonAsync<PeopleResp>($"people?{queryString}") ?? new();
+        var resp = await client.GetFromJsonAsync<PeopleResp>($"people?type=driver&page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}") ?? new();
         People = resp?.items ?? new();
-        var nextContinuationToken = resp?.continuationToken;
-
-        var hasMorePages = !string.IsNullOrEmpty(nextContinuationToken);
 
         Pager = new PagerModel
         {
             Page = page,
             PageSize = pageSize,
-            TotalCount = hasMorePages && totalCount == 0 ? (page + 1) * pageSize : totalCount,
+            TotalCount = totalCount,
             SearchQuery = SearchQuery,
-            PageName = "Drivers",
-            ContinuationToken = continuationToken,
-            NextContinuationToken = nextContinuationToken
+            PageName = "Drivers"
         };
     }
 }

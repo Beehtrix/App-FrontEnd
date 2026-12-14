@@ -40,8 +40,7 @@ public class CarsModel : PageModel
     public async Task OnGetAsync(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
-        [FromQuery] string? q = null,
-        [FromQuery] string? continuationToken = null)
+        [FromQuery] string? q = null)
     {
         SearchQuery = q ?? SearchQueryParam ?? "";
 
@@ -54,50 +53,21 @@ public class CarsModel : PageModel
         using var client = new HttpClient();
         client.BaseAddress = new Uri(baseUrl + "/");
 
-        // Build query string
-        var queryParts = new List<string>();
-        if (!string.IsNullOrEmpty(continuationToken))
-        {
-            queryParts.Add($"continuationToken={Uri.EscapeDataString(continuationToken)}");
-        }
-        else
-        {
-            queryParts.Add($"page={page}");
-        }
-        queryParts.Add($"pageSize={pageSize}");
-        if (!string.IsNullOrEmpty(SearchQuery))
-            queryParts.Add($"q={Uri.EscapeDataString(SearchQuery)}");
+        // Get total count
+        var countResp = await client.GetFromJsonAsync<CountResp>($"cars?countOnly=true{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
+        var totalCount = countResp?.count ?? 0;
 
-        var queryString = string.Join("&", queryParts);
-
-        // Get total count (only on page 1 without continuation token)
-        int totalCount = 0;
-        if (string.IsNullOrEmpty(continuationToken) && page == 1)
-        {
-            var countResp = await client.GetFromJsonAsync<CountResp>($"cars?countOnly=true{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
-            totalCount = countResp?.count ?? 0;
-        }
-        else
-        {
-            totalCount = page * pageSize;
-        }
-
-        // Get paged items - API returns {count, items, continuationToken?}
-        var pagedResp = await client.GetFromJsonAsync<PagedResponse<CarItem>>($"cars?{queryString}");
+        // Get paged items - API returns {count, items}
+        var pagedResp = await client.GetFromJsonAsync<PagedResponse<CarItem>>($"cars?page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
         Cars = pagedResp?.items ?? new List<CarItem>();
-        var nextContinuationToken = pagedResp?.continuationToken;
-
-        var hasMorePages = !string.IsNullOrEmpty(nextContinuationToken);
 
         Pager = new PagerModel
         {
             Page = page,
             PageSize = pageSize,
-            TotalCount = hasMorePages && totalCount == 0 ? (page + 1) * pageSize : totalCount,
+            TotalCount = totalCount,
             SearchQuery = SearchQuery,
-            PageName = "Cars",
-            ContinuationToken = continuationToken,
-            NextContinuationToken = nextContinuationToken
+            PageName = "Cars"
         };
     }
 }

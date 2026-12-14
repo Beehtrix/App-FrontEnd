@@ -1,5 +1,5 @@
 @model App_FrontEnd.Models.PagerModel
-@if (Model.TotalPages > 1 || !string.IsNullOrEmpty(Model.NextContinuationToken))
+@if (Model.TotalPages > 1)
 {
     <nav aria-label="Pagination" class="mt-3">
         <ul class="pagination pagination-sm justify-content-center">
@@ -15,10 +15,10 @@
                     <a class="page-link" href="@Model.PageUrl(i)">@i</a>
                 </li>
             }
-            <li class="page-item @((Model.Page >= Model.TotalPages && string.IsNullOrEmpty(Model.NextContinuationToken)) ? "disabled" : "")">
-                <a class="page-link" href="@Model.NextPageUrl()" aria-label="Next">&raquo;</a>
+            <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : "")">
+                <a class="page-link" href="@Model.PageUrl(Model.Page + 1)" aria-label="Next">&raquo;</a>
             </li>
-            <li class="page-item @((Model.Page >= Model.TotalPages && string.IsNullOrEmpty(Model.NextContinuationToken)) ? "disabled" : "")">
+            <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : "")">
                 <a class="page-link" href="@Model.PageUrl(Model.TotalPages)" aria-label="Last">&raquo;&raquo;</a>
             </li>
         </ul>
