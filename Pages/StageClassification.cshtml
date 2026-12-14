@@ -2,6 +2,7 @@
 @model App_FrontEnd.Pages.StageClassification
 @using App_FrontEnd.Pages
 @using App_FrontEnd.Pages.Shared
+@using App_FrontEnd.Helpers
 @{
     ViewData["Title"] = "Stage Classification";
     var hasStageSelected = Model.SelectedStageSeq.HasValue;
@@ -100,23 +101,7 @@
         },
         Rows = Model.Entries.Select(e =>
         {
-            string statusBadge = "";
-            if (!string.IsNullOrEmpty(e.Status))
-            {
-                var badgeClass = e.Status.ToLowerInvariant() switch
-                {
-                    "finished" => "bg-success",
-                    "retired" => "bg-danger",
-                    "running" => "bg-primary",
-                    "superrally" => "bg-info text-dark",
-                    "excluded" => "bg-dark",
-                    "dns" => "bg-secondary",
-                    "dnf" => "bg-danger",
-                    "dsq" => "bg-dark",
-                    _ => "bg-secondary"
-                };
-                statusBadge = $"<span class=\"badge {badgeClass}\">{e.Status}</span>";
-            }
+            var statusBadge = StatusBadgeHelper.GetBadgeHtml(e.Status);
 
             return new DataTableRow
             {

@@ -4,20 +4,6 @@
 @using App_FrontEnd.Pages.Shared
 @{
     ViewData["Title"] = $"{Model.Make} {Model.Model}";
-
-    string GetStatusBadge(string status)
-    {
-        var badgeClass = status.ToLowerInvariant() switch
-        {
-            "finished" => "bg-success",
-            "retired" => "bg-danger",
-            "running" => "bg-primary",
-            "superrally" => "bg-info text-dark",
-            "excluded" => "bg-dark",
-            _ => "bg-secondary"
-        };
-        return $"<span class=\"badge {badgeClass}\">{status}</span>";
-    }
 }
 @await Html.PartialAsync("_PageHeader", new PageHeaderModel
 {
@@ -64,7 +50,7 @@
         Rows = Model.Rallies.Select(r =>
         {
             var statusBadge = !string.IsNullOrEmpty(r.Status)
-                ? GetStatusBadge(r.Status)
+                ? StatusBadgeHelper.GetBadgeHtml(r.Status)
                 : "<span class=\"text-muted\">—</span>";
             return new DataTableRow
             {

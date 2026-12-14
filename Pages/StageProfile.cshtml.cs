@@ -74,22 +74,6 @@ namespace App_FrontEnd.Pages
             return $"{ts.Minutes:D2}:{ts.Seconds:D2}.{ts.Milliseconds:D3}".TrimEnd('0').TrimEnd('.');
         }
 
-        public string GetStatusBadgeClass(string status)
-        {
-            return status.ToLowerInvariant() switch
-            {
-                "finished" => "bg-success",
-                "retired" => "bg-danger",
-                "running" => "bg-info",
-                "superrally" => "bg-info text-dark",
-                "excluded" => "bg-dark",
-                "dns" => "bg-secondary",
-                "dnf" => "bg-danger",
-                "dsq" => "bg-dark",
-                _ => "bg-secondary"
-            };
-        }
-
         public string GetTrophyEmoji(int position)
         {
             return position switch

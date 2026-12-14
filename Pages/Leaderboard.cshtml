@@ -1,6 +1,7 @@
 @page
 @model App_FrontEnd.Pages.Leaderboard
 @using App_FrontEnd.Pages
+@using App_FrontEnd.Helpers
 @using App_FrontEnd.Pages.Shared
 @{
     ViewData["Title"] = "Leaderboard";
@@ -62,31 +63,7 @@
                                  string.Equals(e.Status, "SuperRally", StringComparison.OrdinalIgnoreCase);
         var rowClass = isRetiredOrExcluded ? "table-warning" : "";
         
-        string statusBadge;
-        if (isFinished)
-        {
-            statusBadge = "<span class=\"badge bg-success\">Finished</span>";
-        }
-        else if (string.Equals(e.Status, "Retired", StringComparison.OrdinalIgnoreCase))
-        {
-            statusBadge = "<span class=\"badge bg-danger\">Retired</span>";
-        }
-        else if (string.Equals(e.Status, "Running", StringComparison.OrdinalIgnoreCase))
-        {
-            statusBadge = "<span class=\"badge bg-primary\">Running</span>";
-        }
-        else if (string.Equals(e.Status, "SuperRally", StringComparison.OrdinalIgnoreCase))
-        {
-            statusBadge = "<span class=\"badge bg-info text-dark\">SuperRally</span>";
-        }
-        else if (string.Equals(e.Status, "Excluded", StringComparison.OrdinalIgnoreCase))
-        {
-            statusBadge = "<span class=\"badge bg-dark\">Excluded</span>";
-        }
-        else
-        {
-            statusBadge = $"<span class=\"badge bg-secondary\">{e.Status}</span>";
-        }
+        var statusBadge = StatusBadgeHelper.GetBadgeHtml(e.Status);
 
         return new DataTableRow
         {
