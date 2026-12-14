@@ -107,7 +107,7 @@
             {
                 Cells = new List<DataTableCell>
                 {
-                    new DataTableCell { Content = $@"{e.OverallPosition}@Model.GetTrophyEmoji(e.OverallPosition)", CssClass = "text-center fw-bold" },
+                    new DataTableCell { Content = $@"{e.OverallPosition}@{Model.GetTrophyEmoji(e.OverallPosition)}", CssClass = "text-center fw-bold" },
                     new DataTableCell { Content = e.ClassPosition > 0 ? e.ClassPosition.ToString() : "—", CssClass = "text-center fw-bold" },
                     new DataTableCell { Content = e.RaceNumber.ToString(), CssClass = "text-center fw-bold" },
                     new DataTableCell { Content = e.DriverName, CssClass = "" },
@@ -136,4 +136,8 @@ else
         Message = "Select a stage from the dropdown above to view the classification.",
         Icon = "🏁"
     })
+}
+
+@section Scripts {
+    <script src="~/js/stage-classification.js" asp-append-version="true"></script>
 }
