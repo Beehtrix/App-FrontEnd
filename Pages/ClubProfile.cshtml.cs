@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Extensions.Configuration;
-using System.Net.Http.Json;
+using Microsoft.Extensions.Logging;
+using App_FrontEnd.Services;
 
 namespace App_FrontEnd.Pages;
 
@@ -10,26 +10,37 @@ public class ClubProfile : PageModel
     public string? Website { get; set; }
     public string? LogoUrl { get; set; }
     public List<ClubRally> Rallies { get; set; } = new();
-    private readonly IConfiguration _configuration;
 
-    public ClubProfile(IConfiguration configuration)
+    private readonly IApiClient _apiClient;
+    private readonly ILogger<ClubProfile> _logger;
+
+    public ClubProfile(IApiClient apiClient, ILogger<ClubProfile> logger)
     {
-        _configuration = configuration;
+        _apiClient = apiClient;
+        _logger = logger;
     }
 
     public async Task OnGetAsync()
     {
         var id = Request.Query["id"].ToString();
-        var baseUrl = _configuration["ApiBaseUrl"]!;
-        using var c = new HttpClient();
-        c.BaseAddress = new Uri(baseUrl + "/");
-        var data = await c.GetFromJsonAsync<ClubProfileApiResponse>($"/profiles/club?id={id}");
-        if (data != null)
+        try
         {
-            ClubName = data.clubName;
-            Website = data.website;
-            LogoUrl = data.logoUrl;
-            Rallies = data.rallies ?? new();
+            var data = await _apiClient.GetFromJsonAsync<ClubProfileApiResponse>($"/profiles/club?id={id}");
+            if (data != null)
+            {
+                ClubName = data.clubName;
+                Website = data.website;
+                LogoUrl = data.logoUrl;
+                Rallies = data.rallies ?? new();
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Failed to load club profile {Id}", id);
+        }
+        catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+        {
+            _logger.LogError(ex, "Timeout loading club profile {Id}", id);
         }
     }
 

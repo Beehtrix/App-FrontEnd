@@ -1,40 +1,40 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Extensions.Configuration;
-using System.Net.Http.Json;
-using System.Collections.Generic;
-using System.Linq;
+using Microsoft.Extensions.Logging;
 using App_FrontEnd.Helpers;
 using App_FrontEnd.Models;
+using App_FrontEnd.Services;
 
 namespace App_FrontEnd.Pages;
 
 public class StatisticsModel : PageModel
 {
     public StatisticsResponse Data { get; set; } = new();
-    private readonly IConfiguration _configuration;
+    private readonly IApiClient _apiClient;
+    private readonly ILogger<StatisticsModel> _logger;
 
-    public StatisticsModel(IConfiguration configuration)
+    public StatisticsModel(IApiClient apiClient, ILogger<StatisticsModel> logger)
     {
-        _configuration = configuration;
+        _apiClient = apiClient;
+        _logger = logger;
     }
 
     public async Task OnGetAsync()
     {
-        var baseUrl = _configuration["ApiBaseUrl"]!;
-        using var client = new HttpClient();
-        client.BaseAddress = new Uri(baseUrl + "/");
-
         try
         {
-            var data = await client.GetFromJsonAsync<StatisticsResponse>("/statistics/leaderboards");
+            var data = await _apiClient.GetFromJsonAsync<StatisticsResponse>("/statistics/leaderboards");
             if (data != null)
             {
                 Data = data;
             }
         }
-        catch (Exception ex)
+        catch (HttpRequestException ex)
         {
-            // Log error in production
+            _logger.LogError(ex, "Failed to load statistics leaderboards");
+        }
+        catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+        {
+            _logger.LogError(ex, "Timeout loading statistics leaderboards");
         }
     }
 

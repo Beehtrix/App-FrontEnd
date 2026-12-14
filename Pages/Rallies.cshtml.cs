@@ -1,12 +1,9 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using System.Net.Http;
-using System.Net.Http.Json;
-using System.Threading.Tasks;
-using System;
+using Microsoft.Extensions.Logging;
 using App_FrontEnd.Helpers;
 using App_FrontEnd.Models;
+using App_FrontEnd.Services;
 
 namespace App_FrontEnd.Pages;
 
@@ -25,18 +22,20 @@ public class RallyItem
 
 public class RalliesModel : PageModel
 {
-    public System.Collections.Generic.List<RallyItem> Rallies { get; set; } = new();
+    public List<RallyItem> Rallies { get; set; } = new();
     public PagerModel Pager { get; set; } = new();
     public string SearchQuery { get; set; } = "";
 
     [BindProperty(SupportsGet = true, Name = "q")]
     public string? SearchQueryParam { get; set; }
 
-    private readonly IConfiguration _configuration;
+    private readonly IApiClient _apiClient;
+    private readonly ILogger<RalliesModel> _logger;
 
-    public RalliesModel(IConfiguration configuration)
+    public RalliesModel(IApiClient apiClient, ILogger<RalliesModel> logger)
     {
-        _configuration = configuration;
+        _apiClient = apiClient;
+        _logger = logger;
     }
 
     public async Task OnGetAsync(
@@ -51,25 +50,38 @@ public class RalliesModel : PageModel
         if (pageSize < 1) pageSize = 1;
         if (pageSize > 100) pageSize = 100;
 
-        var baseUrl = _configuration["ApiBaseUrl"]!;
-        using var c = new HttpClient();
-        c.BaseAddress = new Uri(baseUrl + "/");
-
-        // Get total count
-        var countResp = await c.GetFromJsonAsync<CountResp>($"rallies?countOnly=true{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
-        var totalCount = countResp?.count ?? 0;
-
-        // Get paged items - API returns {count, items}
-        var pagedResp = await c.GetFromJsonAsync<PagedResponse<RallyItem>>($"rallies?page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
-        Rallies = pagedResp?.items ?? new System.Collections.Generic.List<RallyItem>();
-
-        Pager = new PagerModel
+        try
         {
-            Page = page,
-            PageSize = pageSize,
-            TotalCount = totalCount,
-            SearchQuery = SearchQuery,
-            PageName = "Rallies"
-        };
+            // Get total count
+            var countPath = $"rallies?countOnly=true{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}";
+            var countResp = await _apiClient.GetFromJsonAsync<CountResp>(countPath);
+            var totalCount = countResp?.count ?? 0;
+
+            // Get paged items - API returns {count, items}
+            var itemsPath = $"rallies?page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}";
+            var pagedResp = await _apiClient.GetFromJsonAsync<PagedResponse<RallyItem>>(itemsPath);
+            Rallies = pagedResp?.items ?? new List<RallyItem>();
+
+            Pager = new PagerModel
+            {
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount,
+                SearchQuery = SearchQuery,
+                PageName = "Rallies"
+            };
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Failed to load rallies list");
+            Rallies = new();
+            Pager = new PagerModel { Page = page, PageSize = pageSize, TotalCount = 0, SearchQuery = SearchQuery, PageName = "Rallies" };
+        }
+        catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+        {
+            _logger.LogError(ex, "Timeout loading rallies list");
+            Rallies = new();
+            Pager = new PagerModel { Page = page, PageSize = pageSize, TotalCount = 0, SearchQuery = SearchQuery, PageName = "Rallies" };
+        }
     }
 }

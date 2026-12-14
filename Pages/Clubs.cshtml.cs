@@ -1,9 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Extensions.Configuration;
-using System.Net.Http;
-using System.Net.Http.Json;
+using Microsoft.Extensions.Logging;
 using App_FrontEnd.Models;
+using App_FrontEnd.Services;
 
 namespace App_FrontEnd.Pages;
 
@@ -12,11 +11,13 @@ public class ClubsModel : PageModel
     public List<ClubItem> Clubs { get; set; } = new();
     public PagerModel Pager { get; set; } = new();
     public string SearchQuery { get; set; } = "";
-    private readonly IConfiguration _configuration;
+    private readonly IApiClient _apiClient;
+    private readonly ILogger<ClubsModel> _logger;
 
-    public ClubsModel(IConfiguration configuration)
+    public ClubsModel(IApiClient apiClient, ILogger<ClubsModel> logger)
     {
-        _configuration = configuration;
+        _apiClient = apiClient;
+        _logger = logger;
     }
 
     public async Task OnGetAsync(
@@ -31,25 +32,38 @@ public class ClubsModel : PageModel
         if (pageSize < 1) pageSize = 1;
         if (pageSize > 100) pageSize = 100;
 
-        var baseUrl = _configuration["ApiBaseUrl"]!;
-        using var client = new HttpClient();
-        client.BaseAddress = new Uri(baseUrl + "/");
-
-        // Get total count
-        var countResp = await client.GetFromJsonAsync<CountResp>($"clubs?countOnly=true{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
-        var totalCount = countResp?.count ?? 0;
-
-        // Get paged items - API returns {count, items}
-        var pagedResp = await client.GetFromJsonAsync<PagedResponse<ClubItem>>($"clubs?page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
-        Clubs = pagedResp?.items ?? new List<ClubItem>();
-
-        Pager = new PagerModel
+        try
         {
-            Page = page,
-            PageSize = pageSize,
-            TotalCount = totalCount,
-            SearchQuery = SearchQuery,
-            PageName = "Clubs"
-        };
+            // Get total count
+            var countPath = $"clubs?countOnly=true{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}";
+            var countResp = await _apiClient.GetFromJsonAsync<CountResp>(countPath);
+            var totalCount = countResp?.count ?? 0;
+
+            // Get paged items - API returns {count, items}
+            var itemsPath = $"clubs?page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}";
+            var pagedResp = await _apiClient.GetFromJsonAsync<PagedResponse<ClubItem>>(itemsPath);
+            Clubs = pagedResp?.items ?? new List<ClubItem>();
+
+            Pager = new PagerModel
+            {
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount,
+                SearchQuery = SearchQuery,
+                PageName = "Clubs"
+            };
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Failed to load clubs list");
+            Clubs = new();
+            Pager = new PagerModel { Page = page, PageSize = pageSize, TotalCount = 0, SearchQuery = SearchQuery, PageName = "Clubs" };
+        }
+        catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+        {
+            _logger.LogError(ex, "Timeout loading clubs list");
+            Clubs = new();
+            Pager = new PagerModel { Page = page, PageSize = pageSize, TotalCount = 0, SearchQuery = SearchQuery, PageName = "Clubs" };
+        }
     }
 }
