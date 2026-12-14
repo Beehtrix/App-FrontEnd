@@ -1,23 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Extensions.Configuration;
-using System.Net.Http;
-using System.Net.Http.Json;
+using Microsoft.Extensions.Logging;
 using System.Text;
 using System.Globalization;
 using App_FrontEnd.Models;
+using App_FrontEnd.Services;
 
 namespace App_FrontEnd.Pages;
 
 public class CarsModel : PageModel
 {
-    private readonly IConfiguration _configuration;
-
-    public CarsModel(IConfiguration configuration)
-    {
-        _configuration = configuration;
-    }
-
     public static string LogoKey(string make)
     {
         if (string.IsNullOrEmpty(make)) return "";
@@ -37,6 +29,15 @@ public class CarsModel : PageModel
     [BindProperty(SupportsGet = true, Name = "q")]
     public string? SearchQueryParam { get; set; }
 
+    private readonly IApiClient _apiClient;
+    private readonly ILogger<CarsModel> _logger;
+
+    public CarsModel(IApiClient apiClient, ILogger<CarsModel> logger)
+    {
+        _apiClient = apiClient;
+        _logger = logger;
+    }
+
     public async Task OnGetAsync(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
@@ -49,25 +50,38 @@ public class CarsModel : PageModel
         if (pageSize < 1) pageSize = 1;
         if (pageSize > 100) pageSize = 100;
 
-        var baseUrl = _configuration["ApiBaseUrl"]!;
-        using var client = new HttpClient();
-        client.BaseAddress = new Uri(baseUrl + "/");
-
-        // Get total count
-        var countResp = await client.GetFromJsonAsync<CountResp>($"cars?countOnly=true{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
-        var totalCount = countResp?.count ?? 0;
-
-        // Get paged items - API returns {count, items}
-        var pagedResp = await client.GetFromJsonAsync<PagedResponse<CarItem>>($"cars?page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}");
-        Cars = pagedResp?.items ?? new List<CarItem>();
-
-        Pager = new PagerModel
+        try
         {
-            Page = page,
-            PageSize = pageSize,
-            TotalCount = totalCount,
-            SearchQuery = SearchQuery,
-            PageName = "Cars"
-        };
+            // Get total count
+            var countPath = $"cars?countOnly=true{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}";
+            var countResp = await _apiClient.GetFromJsonAsync<CountResp>(countPath);
+            var totalCount = countResp?.count ?? 0;
+
+            // Get paged items - API returns {count, items}
+            var itemsPath = $"cars?page={page}&pageSize={pageSize}{(string.IsNullOrEmpty(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery)}")}";
+            var pagedResp = await _apiClient.GetFromJsonAsync<PagedResponse<CarItem>>(itemsPath);
+            Cars = pagedResp?.items ?? new List<CarItem>();
+
+            Pager = new PagerModel
+            {
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount,
+                SearchQuery = SearchQuery,
+                PageName = "Cars"
+            };
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Failed to load cars list");
+            Cars = new();
+            Pager = new PagerModel { Page = page, PageSize = pageSize, TotalCount = 0, SearchQuery = SearchQuery, PageName = "Cars" };
+        }
+        catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+        {
+            _logger.LogError(ex, "Timeout loading cars list");
+            Cars = new();
+            Pager = new PagerModel { Page = page, PageSize = pageSize, TotalCount = 0, SearchQuery = SearchQuery, PageName = "Cars" };
+        }
     }
 }

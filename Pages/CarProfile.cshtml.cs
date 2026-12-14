@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Extensions.Configuration;
-using System.Net.Http.Json;
+using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
 using System.Linq;
 using App_FrontEnd.Models;
@@ -10,13 +9,15 @@ namespace App_FrontEnd.Pages;
 
 public class CarProfile : PageModel
 {
-    private readonly IConfiguration _configuration;
+    private readonly IApiClient _apiClient;
     private readonly IDvlaVehicleService _dvlaService;
+    private readonly ILogger<CarProfile> _logger;
 
-    public CarProfile(IConfiguration configuration, IDvlaVehicleService dvlaService)
+    public CarProfile(IApiClient apiClient, IDvlaVehicleService dvlaService, ILogger<CarProfile> logger)
     {
-        _configuration = configuration;
+        _apiClient = apiClient;
         _dvlaService = dvlaService;
+        _logger = logger;
     }
 
     public string Make { get; set; } = string.Empty;
@@ -31,16 +32,25 @@ public class CarProfile : PageModel
     public async Task OnGetAsync()
     {
         var id = Request.Query["id"].ToString();
-        var baseUrl = _configuration["ApiBaseUrl"]!;
-        using var c = new HttpClient();
-        c.BaseAddress = new Uri(baseUrl + "/");
-        var data = await c.GetFromJsonAsync<CarProfileApiResponse>($"/profiles/car?id={id}");
-        if (data != null)
+
+        try
         {
-            Make = data.make;
-            Model = data.model;
-            VRM = data.vrm;
-            Rallies = data.rallies ?? new();
+            var data = await _apiClient.GetFromJsonAsync<CarProfileApiResponse>($"/profiles/car?id={id}");
+            if (data != null)
+            {
+                Make = data.make;
+                Model = data.model;
+                VRM = data.vrm;
+                Rallies = data.rallies ?? new();
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Failed to load car profile {Id}", id);
+        }
+        catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+        {
+            _logger.LogError(ex, "Timeout loading car profile {Id}", id);
         }
 
         // Compute DVLA status (live call - Phase 1: read-only)
@@ -53,7 +63,7 @@ public class CarProfile : PageModel
             {
                 try
                 {
-                    var lbData = await c.GetFromJsonAsync<LeaderboardResponse>($"/leaderboard?id={rally.rallyRowKey}");
+                    var lbData = await _apiClient.GetFromJsonAsync<LeaderboardResponse>($"/leaderboard?id={rally.rallyRowKey}");
                     if (lbData != null)
                     {
                         var entrant = lbData.Items.FirstOrDefault(x =>
@@ -66,7 +76,14 @@ public class CarProfile : PageModel
                         }
                     }
                 }
-                catch { }
+                catch (HttpRequestException ex)
+                {
+                    _logger.LogError(ex, "Failed to load leaderboard for rally {RallyRowKey} car {VRM}", rally.rallyRowKey, VRM);
+                }
+                catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+                {
+                    _logger.LogError(ex, "Timeout loading leaderboard for rally {RallyRowKey} car {VRM}", rally.rallyRowKey, VRM);
+                }
             }
         }
     }
