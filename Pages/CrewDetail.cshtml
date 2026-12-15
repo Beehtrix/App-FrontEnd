@@ -39,11 +39,11 @@
                     <p class="text-muted mb-1">Class: <strong>@Model.RaceClass</strong></p>
                     @if (Model.OverallPosition.HasValue)
                     {
-                        <p class="text-muted mb-1">Overall: <strong>@Model.OverallPosition@Model.GetTrophyEmoji(Model.OverallPosition)</strong></p>
+                        <p class="text-muted mb-1">Overall: <strong>@Model.OverallPosition @Model.GetTrophyEmoji(Model.OverallPosition)</strong></p>
                     }
                     @if (Model.ClassPosition.HasValue)
                     {
-                        <p class="text-muted mb-1">Class: <strong>@Model.ClassPosition@Model.GetTrophyEmoji(Model.ClassPosition)</strong></p>
+                        <p class="text-muted mb-1">Class: <strong>@Model.ClassPosition @Model.GetTrophyEmoji(Model.ClassPosition)</strong></p>
                     }
                 </div>
                 <div class="col-md-6 text-md-end">
@@ -109,16 +109,16 @@
                         new DataTableCell
                         {
                             Content = s.MaxTimeSeconds.HasValue
-                                ? $"<small>{Model.FormatStageTime(s.MaxTimeSeconds)}</small>" +
-                                  (s.MaxTimeHit == true ? "<span class=\"badge bg-danger\">Max Time Hit</span>" : "")
+                                ? $"<small>{Model.FormatStageTime(s.MaxTimeSeconds)}</small>"
+                                  + (s.MaxTimeHit == true ? "<span class=\"badge bg-danger\">Max Time Hit</span>" : "")
                                 : "—",
                             CssClass = "text-center"
                         },
                         new DataTableCell
                         {
-                            Content = s.MaxTimeSeconds.HasValue
-                                ? $"<small>@{Model.FormatStageTime(s.MaxTimeSeconds)}</small>" +
-                                  (s.MaxTimeHit == true ? "<span class=\"badge bg-danger\">Max Time Hit</span>" : "")
+                            Content = s.BogeyTimeSeconds.HasValue
+                                ? $"<small>{Model.FormatStageTime(s.BogeyTimeSeconds)}</small>"
+                                  + (s.BogeyTimeHit == true ? "<span class=\"badge bg-warning text-dark\">Bogey Time Hit</span>" : "")
                                 : "—",
                             CssClass = "text-center"
                         }

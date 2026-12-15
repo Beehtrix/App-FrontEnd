@@ -60,11 +60,15 @@ public class CrewDetail : PageModel
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "Failed to fetch crew detail for {RallyRowKey}/{EntrantId}", RallyRowKey, EntrantId);
+            _logger.LogError(ex, "Failed to fetch crew detail for {RallyRowKey}/{EntrantId}: {Message}", RallyRowKey, EntrantId, ex.Message);
         }
         catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
         {
             _logger.LogError(ex, "Timeout fetching crew detail for {RallyRowKey}/{EntrantId}", RallyRowKey, EntrantId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error fetching crew detail for {RallyRowKey}/{EntrantId}: {Message}", RallyRowKey, EntrantId, ex.Message);
         }
 
         // Get rally profile for name/date
@@ -79,11 +83,15 @@ public class CrewDetail : PageModel
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "Failed to fetch rally profile for {RallyRowKey}", RallyRowKey);
+            _logger.LogError(ex, "Failed to fetch rally profile for {RallyRowKey}: {Message}", RallyRowKey, ex.Message);
         }
         catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
         {
             _logger.LogError(ex, "Timeout fetching rally profile for {RallyRowKey}", RallyRowKey);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error fetching rally profile for {RallyRowKey}: {Message}", RallyRowKey, ex.Message);
         }
 
         // Get driver/co-driver info from leaderboard (includes nationality for flags)
@@ -113,11 +121,15 @@ public class CrewDetail : PageModel
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "Failed to fetch leaderboard for driver info: {RallyRowKey}", RallyRowKey);
+            _logger.LogError(ex, "Failed to fetch leaderboard for driver info: {RallyRowKey}: {Message}", RallyRowKey, ex.Message);
         }
         catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
         {
             _logger.LogError(ex, "Timeout fetching leaderboard for driver info: {RallyRowKey}", RallyRowKey);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error fetching leaderboard for driver info: {RallyRowKey}: {Message}", RallyRowKey, ex.Message);
         }
     }
 
