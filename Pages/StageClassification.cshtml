@@ -107,7 +107,7 @@
             {
                 Cells = new List<DataTableCell>
                 {
-                    new DataTableCell { Content = $@"{e.OverallPosition}@{Model.GetTrophyEmoji(e.OverallPosition)}", CssClass = "text-center fw-bold" },
+                    new DataTableCell { Content = $"{e.OverallPosition}{Model.GetTrophyEmoji(e.OverallPosition)}", CssClass = "text-center fw-bold" },
                     new DataTableCell { Content = e.ClassPosition > 0 ? e.ClassPosition.ToString() : "—", CssClass = "text-center fw-bold" },
                     new DataTableCell { Content = e.RaceNumber.ToString(), CssClass = "text-center fw-bold" },
                     new DataTableCell { Content = e.DriverName, CssClass = "" },
